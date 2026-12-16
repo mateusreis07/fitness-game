@@ -190,7 +190,7 @@ export function CoinIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-type IconName = 'home' | 'avatar' | 'pulse' | 'grid' | 'heart' | 'lock' | 'chevron' | 'comment' | 'share';
+type IconName = 'home' | 'avatar' | 'pulse' | 'grid' | 'heart' | 'lock' | 'chevron' | 'comment' | 'share' | 'flame';
 
 export function Icon({ name, size = 22, color = colors.ink, fill = 'none' }: { name: IconName; size?: number; color?: string; fill?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -221,6 +221,9 @@ export function Icon({ name, size = 22, color = colors.ink, fill = 'none' }: { n
       )}
       {name === 'chevron' && <Path {...p} d="M9 6l6 6-6 6" />}
       {name === 'comment' && <Path {...p} d="M4 5h16v11H9l-5 4z" />}
+      {name === 'flame' && (
+        <Path {...p} fill={fill} d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.2 2.2-5.3 3.6-7.6.4 1.6 1.3 2.7 2.4 3.2C11.7 7.4 13 5 15.4 3c-.3 2.9.9 4.8 2.1 6.6 1 1.5 1.9 3 1.9 5.2C19.4 18.4 16.2 21 12 21z" />
+      )}
       {name === 'share' && <Path {...p} d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />}
     </Svg>
   );

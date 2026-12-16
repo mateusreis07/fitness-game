@@ -4,6 +4,7 @@ import { Body, Card, CoinPill, H1, H2, Icon, ProgressBar, Row, Screen } from '@/
 import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
 import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
 import { Peca } from '@/modules/avatar/Peca';
+import { HabitosCard } from '@/modules/habits/HabitosCard';
 import { COLLECTIONS, ITEMS, itemById } from '@/modules/catalog/data';
 import type { MissionView } from '@/modules/missions/progress';
 import { colors, fonts, radius } from '@/theme';
@@ -72,6 +73,8 @@ export default function Inicio() {
           </Pressable>
         </Link>
       </View>
+
+      <HabitosCard />
 
       <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <View style={st.rewardThumb}>{nextItem ? <Peca item={nextItem} size={48} /> : <Icon name="grid" />}</View>

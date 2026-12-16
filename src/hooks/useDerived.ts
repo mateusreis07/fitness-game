@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { balance } from '@/modules/economy/ledger';
 import { levelFromXp } from '@/modules/progression/levels';
+import { metaSemanal, ofensiva, semana } from '@/modules/habits/habits';
 import { missionViews } from '@/modules/missions/progress';
 import { useGame } from '@/stores/game';
 import type { GameDb } from '@/types';
@@ -23,4 +24,13 @@ export function usePlayer() {
 export function useMissions() {
   const db = useDb();
   return useMemo(() => missionViews(db.activities, db.inventory, db.claims, new Date()), [db.activities, db.inventory, db.claims]);
+}
+
+/** Ofensiva, dias da semana e meta semanal do jogador. */
+export function useHabits() {
+  const db = useDb();
+  return useMemo(() => {
+    const now = new Date();
+    return { ofensiva: ofensiva(db.activities, now), semana: semana(db.activities, now), meta: metaSemanal(db, now) };
+  }, [db]);
 }

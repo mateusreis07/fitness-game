@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, H1, Row, Screen } from '@/components/ui';
+import { useHabits } from '@/hooks/useDerived';
 import { Peca } from '@/modules/avatar/Peca';
 import { useGame } from '@/stores/game';
 import { colors, fonts, rarityStyle } from '@/theme';
@@ -8,6 +9,7 @@ import { formatKm } from '@/utils/dates';
 
 export default function Resultado() {
   const r = useGame((s) => s.lastResult);
+  const { ofensiva: of } = useHabits();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (!r) {
@@ -67,6 +69,16 @@ export default function Resultado() {
               {formatKm(r.cappedKm * 1000)} km passaram do limite diário de recompensa. Contam para as missões; descanse e volte amanhã.
             </Body>
           )}
+          {of.atual > 0 && (
+            <Card style={{ backgroundColor: colors.peachSoft }}>
+              <Text style={st.strong}>
+                Ofensiva: {of.atual} {of.atual === 1 ? 'dia seguido' : 'dias seguidos'}
+              </Text>
+              <Body muted style={{ fontSize: 12 }}>
+                {of.proximoMarco ? `Próximo prêmio aos ${of.proximoMarco} dias. Volte amanhã!` : 'Continue amanhã para manter.'}
+              </Body>
+            </Card>
+          )}
           {r.levelAfter > r.levelBefore && (
             <Card style={{ backgroundColor: colors.lilacSoft }}>
               <Text style={st.strong}>Subiu para o nível {r.levelAfter}!</Text>
@@ -74,7 +86,7 @@ export default function Resultado() {
           )}
           {r.completedMissions.length > 0 && (
             <Card style={{ gap: 6 }}>
-              <Text style={st.strong}>Missões concluídas</Text>
+              <Text style={st.strong}>Missões e conquistas</Text>
               {r.completedMissions.map((m) => (
                 <Body key={m.id}>· {m.name}</Body>
               ))}

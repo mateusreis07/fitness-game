@@ -3,6 +3,7 @@
 // usa direto; na versão Supabase a mesma lógica vai para uma Edge Function transacional.
 import { ITEMS, itemById, missionById, MISSIONS } from '@/modules/catalog/data';
 import { validateActivity } from '@/modules/activities/validation';
+import { settleHabits } from '@/modules/habits/habits';
 import { missionProgress, periodKey } from '@/modules/missions/progress';
 import { levelFromXp } from '@/modules/progression/levels';
 import type { Activity, ActivityInput, GameDb, Item, Mission } from '@/types';
@@ -57,6 +58,9 @@ export function settleProgress(db: GameDb, now: Date, completed: Mission[], unlo
       completed.push(m);
       changed = true;
     }
+    const antes = completed.length;
+    db = settleHabits(db, now, completed);
+    if (completed.length > antes) changed = true;
     const level = levelFromXp(balance(db.ledger, 'xp')).level;
     for (const it of ITEMS) {
       if (it.unlock.type === 'nivel' && it.unlock.level <= level && !owns(db, it.id)) {

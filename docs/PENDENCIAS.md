@@ -31,6 +31,9 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       O registro bruto da última atividade fica no celular (AsyncStorage `ffg:gps:ultima`) para recalibrar.
 - [ ] **Recuperação de atividade em caminhada real:** já testado com o app fechado à força em casa. Falta ver,
       numa caminhada, se o MIUI/Android mata o app sozinho e quanto do trecho se perde até reabrir.
+- [ ] **Ofensiva e meta semanal ao longo dos dias:** conferir no uso real a virada da meia-noite (ofensiva "em risco"
+      até o fim do dia, zerando só se passar um dia inteiro sem atividade), a virada da semana na segunda-feira
+      (meta volta a 0 e o bônus pode ser ganho de novo) e os prêmios de 7, 14 e 30 dias.
 - [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
       teclado no cadastro, desempenho do personagem 3D e rolagem.
 - [ ] **iPhone:** só via EAS (não há Mac). Confirmar conta Expo.
@@ -59,8 +62,14 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
 - [ ] Quando ligar o Supabase (hoje tudo é local).
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
+- [ ] Ofensiva: hoje basta 1 atividade aprovada por dia e não há "congelamento" para dia de descanso.
+      Prêmios de ofensiva (3/7/14/30 dias) e bônus da meta semanal são palpites (`src/modules/habits/habits.ts`).
 
 ## Já verificado
+
+- [x] 16/12/2026: ofensiva e meta semanal: cálculo testado com datas (sequência, dia perdido, virada de mês, recorde,
+      prêmio pago uma vez só); no navegador, 3 dias seguidos geraram "Ofensiva de 3 dias" + "Meta da semana";
+      cartão conferido no celular.
 
 - [x] 16/12/2026: atividade com GPS salva no celular (`ffg:gps:atual`, a cada 5 s) e restaurada após fechar o app à força: tempo continua, GPS religado, aviso "Atividade recuperada".
 

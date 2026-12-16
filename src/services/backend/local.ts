@@ -6,6 +6,7 @@ import { levelFromXp } from '@/modules/progression/levels';
 import { balance } from '@/modules/economy/ledger';
 import { processActivity, purchaseItem } from '@/modules/economy/rewards';
 import { ITEMS } from '@/modules/catalog/data';
+import { isValidGoal } from '@/modules/habits/habits';
 import { displayNameError, normalizeUsername, usernameError } from '@/modules/profile/validation';
 import type { GameDb } from '@/types';
 import { uid } from '@/utils/id';
@@ -117,6 +118,14 @@ export const localBackend: Backend = {
     };
     await write(next);
     return next;
+  },
+
+  async setWeeklyGoal(goal) {
+    const db = await read();
+    if (!isValidGoal(goal)) return { db, error: 'Meta inválida.' };
+    const next: GameDb = { ...db, weeklyGoal: goal };
+    await write(next);
+    return { db: next };
   },
 
   async reset() {

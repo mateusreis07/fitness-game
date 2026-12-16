@@ -148,6 +148,12 @@ export interface Profile {
   onboardedAt?: string;
 }
 
+/** Meta semanal escolhida pelo jogador. */
+export interface WeeklyGoal {
+  metric: 'dias' | 'km';
+  target: number;
+}
+
 /** Estado completo do jogador guardado pelo backend local. */
 export interface GameDb {
   version: 1;
@@ -159,4 +165,6 @@ export interface GameDb {
   claims: RewardClaim[];
   posts: Post[];
   likedPostIds: string[];
+  /** Ausente em estados antigos: vale a meta padrão. */
+  weeklyGoal?: WeeklyGoal;
 }

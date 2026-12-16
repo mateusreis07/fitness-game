@@ -3,7 +3,7 @@ import { backend } from '@/services/backend';
 import type { ActivityResult, PurchaseError } from '@/modules/economy/rewards';
 import type { EquipError } from '@/modules/avatar/equip';
 import type { ProfileInput } from '@/services/backend/types';
-import type { ActivityInput, AvatarAppearance, GameDb, Item } from '@/types';
+import type { ActivityInput, AvatarAppearance, GameDb, Item, WeeklyGoal } from '@/types';
 
 interface GameState {
   db: GameDb | null;
@@ -16,6 +16,7 @@ interface GameState {
   buyItem(itemId: string): Promise<{ error?: PurchaseError; unlocked: Item[] }>;
   toggleLike(postId: string): Promise<void>;
   publishLook(text: string): Promise<void>;
+  setWeeklyGoal(goal: WeeklyGoal): Promise<string | undefined>;
   clearResult(): void;
   reset(): Promise<void>;
 }
@@ -56,6 +57,11 @@ export const useGame = create<GameState>((set) => ({
   },
   async publishLook(text) {
     set({ db: await backend.publishLook(text) });
+  },
+  async setWeeklyGoal(goal) {
+    const { db, error } = await backend.setWeeklyGoal(goal);
+    set({ db });
+    return error;
   },
   clearResult() {
     set({ lastResult: null });

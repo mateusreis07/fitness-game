@@ -74,6 +74,10 @@ export interface ActivityInput {
   durationS: number;
   startedAt: string;
   finishedAt: string;
+  /** De onde veio a distância (atividades antigas não têm: eram simuladas). */
+  source?: 'gps' | 'simulado';
+  /** Resumo da qualidade do GPS. As coordenadas ficam só no aparelho (trajeto privado). */
+  gps?: { points: number; jumps: number; avgAccuracyM: number };
 }
 
 export interface Activity extends ActivityInput {

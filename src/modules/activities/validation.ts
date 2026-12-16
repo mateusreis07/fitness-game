@@ -11,6 +11,9 @@ export const VALIDATION_RULES = {
   maxDurationS: 6 * 3600,
   /** Folga para pequenas imprecisões de GPS antes de rejeitar por velocidade. */
   tolerance: 0.1,
+  /** Atividades com GPS: mínimo de leituras boas e proporção máxima de saltos impossíveis. */
+  gpsMinPoints: 10,
+  gpsMaxJumpRatio: 0.15,
 };
 
 export interface ValidationResult {
@@ -28,6 +31,15 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
   }
   if (input.durationS > r.maxDurationS) {
     return { ok: false, reason: 'Duração acima do limite de 6 horas.' };
+  }
+  if (input.source === 'gps') {
+    const g = input.gps;
+    if (!g || g.points < r.gpsMinPoints) {
+      return { ok: false, reason: 'Sinal de GPS insuficiente para confirmar o trajeto.' };
+    }
+    if (g.jumps / g.points > r.gpsMaxJumpRatio) {
+      return { ok: false, reason: 'Trajeto com saltos de GPS demais.' };
+    }
   }
   const kmh = input.distanceM / 1000 / (input.durationS / 3600);
   const lim = r.speedKmh[input.type];

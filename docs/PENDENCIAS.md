@@ -23,7 +23,14 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 ## Testes que faltam
 
-- [ ] **Commit inicial no git:** nada foi commitado ainda; fazer antes de mudanças grandes.
+- [ ] **GPS real — segundo teste na rua (filtro novo):** o 1º teste (16/12) contou 298 m numa ida e volta de
+      ~120 m e desenhou linhas tortas, por causa do tremor do GPS (±8 m). Agora: média das últimas 5 leituras,
+      distância pela velocidade medida pelo GPS (limitada pelo deslocamento da posição), parado = velocidade < 0,5 m/s,
+      e desenho em escala real (quadro mínimo de 150 m). Em simulação: 1 km → 979–1.001 m; ida e volta de 120 m → ~126 m.
+      Testar: caminhada de 10+ min com distância conhecida, tela bloqueada, pausa/retomada.
+      O registro bruto da última atividade fica no celular (AsyncStorage `ffg:gps:ultima`) para recalibrar.
+- [ ] **Recuperação de atividade em caminhada real:** já testado com o app fechado à força em casa. Falta ver,
+      numa caminhada, se o MIUI/Android mata o app sozinho e quanto do trecho se perde até reabrir.
 - [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
       teclado no cadastro, desempenho do personagem 3D e rolagem.
 - [ ] **iPhone:** só via EAS (não há Mac). Confirmar conta Expo.
@@ -54,6 +61,15 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
 
 ## Já verificado
+
+- [x] 16/12/2026: atividade com GPS salva no celular (`ffg:gps:atual`, a cada 5 s) e restaurada após fechar o app à força: tempo continua, GPS religado, aviso "Atividade recuperada".
+
+- [x] 16/12/2026: 1º teste de GPS na rua: 485 leituras em 17 min (uma a cada 2 s, inclusive com a tela bloqueada), precisão ~8 m, sem saltos; distância inflada pelo tremor (corrigido no filtro).
+
+- [x] 16/12/2026: APK de desenvolvimento gerado pelo EAS (conta mateusreis), instalado e abrindo o app pelo cabo.
+
+- [x] 16/12/2026: commit e push para github.com/mateusreis07/fitness-game (ramo master).
+- [x] 15/12/2026: app no Android pelo Expo Go via cabo USB, com o personagem 3D (após corrigir three.cjs no Metro).
 
 - [x] 15/12/2026: ciclo caminhada simulada → validação → XP/moedas → missões → item (navegador).
 - [x] 15/12/2026: rejeição por velocidade, bloqueio de reenvio duplicado, compra na loja.

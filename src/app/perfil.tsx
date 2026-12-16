@@ -1,0 +1,175 @@
+// Perfil do jogador (item 9.1): personagem, nível, distância, conquistas, coleções, galeria
+// de looks e controle de privacidade (RF-002, RF-018).
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Badge, Body, Button, Card, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
+import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
+import { Personagem } from '@/modules/avatar/Personagem';
+import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
+import { COLLECTIONS, ITEMS } from '@/modules/catalog/data';
+import { useGame } from '@/stores/game';
+import { colors, fonts, radius } from '@/theme';
+import { formatKm } from '@/utils/dates';
+
+const FOLLOWING_COUNT = 5; // feed de exemplo; vira consulta à tabela follows
+
+export default function Perfil() {
+  const db = useDb();
+  const { level } = usePlayer();
+  const missions = useMissions();
+  const updateProfile = useGame((s) => s.updateProfile);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(db.profile);
+  const [error, setError] = useState<string | null>(null);
+
+  const approved = db.activities.filter((a) => a.status === 'aprovada');
+  const totalM = approved.reduce((s, a) => s + a.distanceM, 0);
+  const owned = new Set(db.inventory.map((u) => u.itemId));
+  const achievements = missions.filter((m) => m.mission.type === 'permanente');
+  const looks = db.posts.filter((p) => p.author === db.profile.username && p.look);
+  const isPublic = db.profile.visibility === 'publico';
+
+  async function save() {
+    const err = await updateProfile({ username: form.username, displayName: form.displayName, bio: form.bio, visibility: form.visibility });
+    if (err) setError(err);
+    else {
+      setError(null);
+      setEditing(false);
+    }
+  }
+
+  async function togglePrivacy(pub: boolean) {
+    const p = db.profile;
+    await updateProfile({ username: p.username, displayName: p.displayName, bio: p.bio, visibility: pub ? 'publico' : 'privado' });
+  }
+
+  return (
+    <Screen>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <H1>Perfil</H1>
+        <Button small variant="light" label="Fechar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </Row>
+
+      <View style={st.stage}>
+        <View style={st.ring} />
+        <View style={StyleSheet.absoluteFill}>
+          <PlayerAvatar3D pedestal="#CDBBF5" />
+        </View>
+        <View style={st.visibility}>
+          <Badge label={isPublic ? 'Perfil público' : 'Perfil privado'} fg={colors.ink} bg="#FFFFFF" />
+        </View>
+      </View>
+
+      {editing ? (
+        <Card style={{ gap: 12 }}>
+          <Field label="Nome" value={form.displayName} onChangeText={(v) => setForm({ ...form, displayName: v })} maxLength={30} />
+          <Field label="Nome de usuário" prefix="@" autoCapitalize="none" value={form.username} onChangeText={(v) => setForm({ ...form, username: v.toLowerCase() })} maxLength={20} />
+          <Field label="Bio" value={form.bio} onChangeText={(v) => setForm({ ...form, bio: v })} maxLength={120} placeholder="Ex.: caminhadas no fim de tarde" hint={`${form.bio.length}/120`} />
+          {error && <Body style={{ color: colors.danger }}>{error}</Body>}
+          <Row>
+            <Button small variant="light" style={{ flex: 1, borderWidth: 1, borderColor: colors.line }} label="Cancelar" onPress={() => { setForm(db.profile); setError(null); setEditing(false); }} />
+            <Button small style={{ flex: 1 }} label="Salvar" onPress={save} />
+          </Row>
+        </Card>
+      ) : (
+        <View style={{ gap: 4 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.name}>{db.profile.displayName}</Text>
+              <Body muted>@{db.profile.username} · Nível {level.level}</Body>
+            </View>
+            <Button small variant="light" label="Editar" onPress={() => { setForm(db.profile); setEditing(true); }} />
+          </Row>
+          {db.profile.bio ? <Body>{db.profile.bio}</Body> : null}
+          <Body muted style={{ fontSize: 13 }}>{FOLLOWING_COUNT} seguindo · 0 seguidores</Body>
+        </View>
+      )}
+
+      <Row>
+        <Stat label="Distância" value={`${formatKm(totalM)} km`} />
+        <Stat label="Atividades" value={String(approved.length)} />
+        <Stat label="Peças" value={`${owned.size}/${ITEMS.length}`} />
+      </Row>
+
+      <H2>Conquistas</H2>
+      <Row style={{ flexWrap: 'wrap', marginTop: -6 }}>
+        {achievements.map((m) => (
+          <View key={m.mission.id} style={[st.achievement, !m.claimed && { opacity: 0.45 }]} accessibilityLabel={`${m.mission.name}${m.claimed ? ', conquistada' : ', bloqueada'}`}>
+            <Text style={st.achievementText}>{m.mission.name}</Text>
+          </View>
+        ))}
+      </Row>
+
+      <H2>Coleções</H2>
+      <View style={{ gap: 8, marginTop: -6 }}>
+        {COLLECTIONS.map((c) => {
+          const items = ITEMS.filter((i) => i.collectionId === c.id);
+          const have = items.filter((i) => owned.has(i.id)).length;
+          return (
+            <Card key={c.id} style={{ gap: 8, paddingVertical: 12 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text style={st.strong}>{c.name}</Text>
+                <Body muted style={{ fontSize: 13 }}>{have} de {items.length}</Body>
+              </Row>
+              <ProgressBar ratio={have / items.length} color={c.ink} />
+            </Card>
+          );
+        })}
+      </View>
+
+      <H2>Galeria de looks</H2>
+      {looks.length === 0 ? (
+        <Body muted style={{ marginTop: -6 }}>Publique um look na aba Social para ele aparecer aqui.</Body>
+      ) : (
+        <Row style={{ flexWrap: 'wrap', marginTop: -6 }}>
+          {looks.map((p) => (
+            <View key={p.id} style={st.look}>
+              <Personagem size={120} base={p.look!.base} jacket={p.look!.jacket} pants={p.look!.pants} shoe={p.look!.shoe} accent={p.look!.accent} hair={p.look!.hair} accessory={p.look!.accessory} skin={db.avatar.skin} />
+            </View>
+          ))}
+        </Row>
+      )}
+
+      <H2>Privacidade</H2>
+      <Card style={{ gap: 12, marginTop: -6 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={st.strong}>Perfil público</Text>
+            <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+              {isPublic ? 'Qualquer pessoa vê personagem, nível, conquistas e looks.' : 'Só seguidores aprovados veem seu perfil.'}
+            </Body>
+          </View>
+          <Switch value={isPublic} onValueChange={togglePrivacy} trackColor={{ true: colors.primary, false: colors.track }} accessibilityLabel="Perfil público" />
+        </Row>
+        <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+          Seus trajetos de GPS ficam só com você e servem apenas para validar as atividades. Eles nunca aparecem no perfil, no feed nem nos cards.
+        </Body>
+      </Card>
+    </Screen>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={st.stat}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>{label}</Text>
+      <Text style={st.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  stage: { height: 270, borderRadius: 32, backgroundColor: colors.lilacSoft, overflow: 'hidden' },
+  ring: { position: 'absolute', right: -50, top: -50, width: 180, height: 180, borderRadius: 90, borderWidth: 30, borderColor: colors.peach },
+  pedestal: { position: 'absolute', alignSelf: 'center', bottom: 14, width: 180, height: 34, borderRadius: 90, backgroundColor: '#CDBBF5' },
+  stageAvatar: { position: 'absolute', bottom: 22, alignSelf: 'center' },
+  visibility: { position: 'absolute', left: 14, top: 14 },
+  name: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  strong: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  stat: { flex: 1, padding: 12, backgroundColor: colors.card, borderRadius: 18 },
+  statValue: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, marginTop: 2 },
+  achievement: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.butter },
+  achievementText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.ink },
+  look: { width: 100, height: 140, borderRadius: 18, backgroundColor: colors.peachSoft, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
+});

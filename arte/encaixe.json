@@ -1,0 +1,10 @@
+{
+  "_leia": "Ajustes finos do encaixe. Veja docs/arte/ESTEIRA.md. Valores ausentes usam o padrão de tools/arte/preparar.py.",
+  "bases": {
+    "base-02": { "girar": 0 }
+  },
+  "itens": {
+    "urb-runner-coral": { "inverter": false },
+    "urb-bone-pessego": { "ajuste": { "escala": 1, "x": 0, "y": 0, "z": 0 } }
+  }
+}

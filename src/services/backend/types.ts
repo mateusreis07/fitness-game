@@ -1,0 +1,19 @@
+// Contrato do backend. Hoje existe só a implementação local (AsyncStorage); a versão
+// Supabase implementa a mesma interface e a troca acontece em services/backend/index.ts.
+import type { ActivityResult, PurchaseError } from '@/modules/economy/rewards';
+import type { EquipError } from '@/modules/avatar/equip';
+import type { ActivityInput, AvatarAppearance, GameDb, Item, Profile } from '@/types';
+
+export type ProfileInput = Pick<Profile, 'username' | 'displayName' | 'bio' | 'visibility'>;
+
+export interface Backend {
+  load(): Promise<GameDb>;
+  completeOnboarding(profile: ProfileInput, avatar: AvatarAppearance): Promise<{ db: GameDb; error?: string }>;
+  updateProfile(profile: ProfileInput): Promise<{ db: GameDb; error?: string }>;
+  saveAvatar(a: AvatarAppearance): Promise<{ db: GameDb; error?: EquipError }>;
+  submitActivity(input: ActivityInput): Promise<{ db: GameDb; result: ActivityResult }>;
+  buyItem(itemId: string): Promise<{ db: GameDb; error?: PurchaseError; unlocked: Item[] }>;
+  toggleLike(postId: string): Promise<GameDb>;
+  publishLook(text: string): Promise<GameDb>;
+  reset(): Promise<GameDb>;
+}

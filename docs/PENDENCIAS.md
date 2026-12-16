@@ -1,0 +1,69 @@
+# Pendências de teste e decisões
+
+Lista viva do que ainda não foi verificado ou decidido. Marque com [x] ao concluir e anote a data.
+
+## Arte 3D por IA — em espera (aguardando os modelos)
+
+A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md). Falta a arte real:
+
+- [ ] **Imagens de conceito do primeiro lote** (Mateus, com IA de imagem e os prompts de docs/arte/PROMPTS.md):
+      corpo-base-02, urb-moletom-menta, urb-cargo-lavanda, urb-runner-coral (um pé), urb-bone-pessego.
+      Proporção de figura fashion: cabeça ~1/7 da altura, fundo branco, objeto inteiro.
+- [ ] **Escolher o serviço de imagem → 3D** (Tripo recomendado; Meshy como alternativa) e criar conta.
+      Sem placa NVIDIA nesta máquina, gerar 3D localmente não é viável.
+- [ ] **Automação opcional pela API:** criar a chave de API (fica em variável de ambiente, nunca no projeto) e pedir
+      ao Claude o script que envia `arte/imagens/` ao serviço e baixa os GLB em `arte/bruto/`.
+      Confirmar créditos/preço e se as imagens podem ser enviadas ao serviço.
+- [ ] **Sem automação:** gerar no site do serviço, baixar em GLB e salvar em `arte/bruto/` com o nome da peça.
+- [ ] **Rodar `npm run arte`** e conferir `arte/previa/base-02.png`; ajustar `arte/encaixe.json` se preciso.
+- [ ] **Separar pele e cabelo** em materiais `pele` e `cabelo` no corpo aprovado (para o jogador trocar as cores).
+- [ ] **Cabelo sob o boné:** com modelos reais, o cabelo pode atravessar o boné; avaliar variação "sob boné".
+- [ ] **Modelos GLB no celular:** carregamento de `.glb` pelo react-three-fiber/native ainda não testado.
+- [ ] **Demais peças e bases 01/03** depois que o primeiro lote estiver aprovado (tabela em PROMPTS.md).
+
+## Testes que faltam
+
+- [ ] **Commit inicial no git:** nada foi commitado ainda; fazer antes de mudanças grandes.
+- [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
+      teclado no cadastro, desempenho do personagem 3D e rolagem.
+- [ ] **iPhone:** só via EAS (não há Mac). Confirmar conta Expo.
+- [ ] **Botão de privacidade no Perfil:** trocar público/privado pelo botão da seção Privacidade (a edição de perfil já foi testada).
+- [ ] **GPS real:** `expo-location` com tela bloqueada exige development build (Android Studio ou EAS).
+      Testar caminhada real, perda de sinal, app em segundo plano e permissão negada.
+- [ ] **Validação com trajeto real:** saltos geográficos, precisão ruim, distância calculada pelos pontos.
+- [ ] **Exportar card do Studio como imagem:** precisa de development build (`react-native-view-shot`) e,
+      com 3D, captura do canvas WebGL.
+- [ ] **Personagem 3D em aparelhos simples:** medir FPS e aquecimento num Android intermediário.
+- [ ] **Limite de contextos WebGL:** várias telas com 3D abertas ao mesmo tempo (abas ficam montadas).
+- [ ] **Personagem 3D no celular (expo-gl):** até agora só testado no navegador. Conferir giro com o dedo,
+      iluminação e se a rolagem da tela continua funcionando por cima do personagem.
+- [ ] **Primeiro carregamento do 3D:** no navegador o personagem às vezes leva alguns segundos para aparecer.
+
+- [ ] **Protótipo no canvas (claude.ai) ainda cabeçudo:** o app já foi atualizado; o canvas de design não.
+
+## Decisões em aberto
+
+- [ ] Nome do app (hoje "[NOME DO APP]").
+- [ ] Artista 3D e especificação dos modelos-base (polígonos, esqueleto, texturas, nomes das peças).
+      O personagem atual é montado em código com formas arredondadas (`src/modules/avatar/three/Toy.tsx`);
+      os GLB do artista entram no lugar mantendo as mesmas props (base, cores, pele, cabelo, acessório).
+- [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
+      decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
+- [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
+- [ ] Quando ligar o Supabase (hoje tudo é local).
+- [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
+
+## Já verificado
+
+- [x] 15/12/2026: ciclo caminhada simulada → validação → XP/moedas → missões → item (navegador).
+- [x] 15/12/2026: rejeição por velocidade, bloqueio de reenvio duplicado, compra na loja.
+- [x] 15/12/2026: onboarding com validação de @usuário, perfil e edição de bio.
+- [x] 15/12/2026: modelos-base com corpo e cabelo diferentes (desenho 2D).
+- [x] 15/12/2026: cada peça com formato próprio no 3D (moletom, camiseta, puffer, corta-vento; cargo, jogger;
+      runner, cloud, sugar, neon) e desenho 2D do feed/galeria na proporção de figura fashion.
+- [x] 15/12/2026: proporção de figura fashion (cabeça ~1/7 da altura, tênis grandes, roupas oversized) no boneco 3D,
+      nos prompts e nas medidas da esteira, conforme imagem de referência.
+- [x] 15/12/2026: esteira de arte com modelos provisórios: Blender 5.3 portátil, encaixe automático, prévia,
+      registro e carregamento dos GLB no app (navegador), com regiões do corpo escondidas sob a roupa.
+- [x] 15/12/2026: personagem 3D no Início, Avatar, onboarding, Perfil e Studio (navegador): três bases distintas,
+      troca de peças, giro por arraste, animação parada.

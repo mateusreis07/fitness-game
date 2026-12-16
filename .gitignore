@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# arte 3D: arquivos brutos da IA, exemplos e prévias (podem ser grandes)
+/arte/bruto/*.glb
+/arte/exemplo/
+/arte/previa/

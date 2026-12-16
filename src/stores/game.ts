@@ -1,0 +1,66 @@
+import { create } from 'zustand';
+import { backend } from '@/services/backend';
+import type { ActivityResult, PurchaseError } from '@/modules/economy/rewards';
+import type { EquipError } from '@/modules/avatar/equip';
+import type { ProfileInput } from '@/services/backend/types';
+import type { ActivityInput, AvatarAppearance, GameDb, Item } from '@/types';
+
+interface GameState {
+  db: GameDb | null;
+  lastResult: ActivityResult | null;
+  init(): Promise<void>;
+  completeOnboarding(profile: ProfileInput, avatar: AvatarAppearance): Promise<string | undefined>;
+  updateProfile(profile: ProfileInput): Promise<string | undefined>;
+  saveAvatar(a: AvatarAppearance): Promise<EquipError | undefined>;
+  submitActivity(input: ActivityInput): Promise<ActivityResult>;
+  buyItem(itemId: string): Promise<{ error?: PurchaseError; unlocked: Item[] }>;
+  toggleLike(postId: string): Promise<void>;
+  publishLook(text: string): Promise<void>;
+  clearResult(): void;
+  reset(): Promise<void>;
+}
+
+export const useGame = create<GameState>((set) => ({
+  db: null,
+  lastResult: null,
+  async init() {
+    set({ db: await backend.load() });
+  },
+  async completeOnboarding(profile, avatar) {
+    const { db, error } = await backend.completeOnboarding(profile, avatar);
+    set({ db });
+    return error;
+  },
+  async updateProfile(profile) {
+    const { db, error } = await backend.updateProfile(profile);
+    set({ db });
+    return error;
+  },
+  async saveAvatar(a) {
+    const { db, error } = await backend.saveAvatar(a);
+    set({ db });
+    return error;
+  },
+  async submitActivity(input) {
+    const { db, result } = await backend.submitActivity(input);
+    set({ db, lastResult: result });
+    return result;
+  },
+  async buyItem(itemId) {
+    const { db, error, unlocked } = await backend.buyItem(itemId);
+    set({ db });
+    return { error, unlocked };
+  },
+  async toggleLike(postId) {
+    set({ db: await backend.toggleLike(postId) });
+  },
+  async publishLook(text) {
+    set({ db: await backend.publishLook(text) });
+  },
+  clearResult() {
+    set({ lastResult: null });
+  },
+  async reset() {
+    set({ db: await backend.reset(), lastResult: null });
+  },
+}));

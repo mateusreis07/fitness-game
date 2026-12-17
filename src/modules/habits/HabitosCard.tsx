@@ -1,5 +1,6 @@
 // Cartão do Início: ofensiva de dias seguidos, a semana atual e a meta semanal (editável).
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Body, Card, Chip, Icon, ProgressBar, Row, Segmented } from '@/components/ui';
 import { useHabits } from '@/hooks/useDerived';
@@ -8,6 +9,7 @@ import { colors, fonts, radius } from '@/theme';
 import type { WeeklyGoal } from '@/types';
 import { descreverMeta, goalReward, GOAL_OPTIONS } from './habits';
 import { ativarLembrete, lembreteDisponivel, useLembrete } from './lembrete';
+import { formatarHorario } from './lembreteTexto';
 
 function mensagemOfensiva(atual: number, emRisco: boolean, hojeFeito: boolean, proximo: number | null): string {
   if (atual === 0) return 'Faça uma atividade hoje para começar uma ofensiva.';
@@ -63,10 +65,22 @@ export function HabitosCard() {
       </Row>
       <Body muted style={{ fontSize: 12, lineHeight: 16 }}>{mensagemOfensiva(of.atual, of.emRisco, of.hojeFeito, of.proximoMarco)}</Body>
       {lembreteDisponivel && lembrete.carregado && !lembrete.ativo && (
-        <Pressable accessibilityRole="button" onPress={() => void ativarLembrete(lembrete.hora, activities)} hitSlop={8}>
-          <Text style={st.link}>
-            {lembrete.negado ? 'Notificações bloqueadas · libere nas configurações' : `Me lembrar às ${lembrete.hora}h para não perder a ofensiva`}
-          </Text>
+        <Row gap={10} style={{ flexWrap: 'wrap' }}>
+          <Pressable accessibilityRole="button" onPress={() => void ativarLembrete(activities)} hitSlop={8}>
+            <Text style={st.link}>
+              {lembrete.negado ? 'Notificações bloqueadas · libere nas configurações' : `Me lembrar às ${formatarHorario(lembrete.hora, lembrete.minuto)}`}
+            </Text>
+          </Pressable>
+          {!lembrete.negado && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/perfil')} hitSlop={8}>
+              <Text style={[st.link, { color: colors.muted }]}>Outro horário</Text>
+            </Pressable>
+          )}
+        </Row>
+      )}
+      {lembreteDisponivel && lembrete.ativo && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Mudar horário do lembrete" onPress={() => router.push('/perfil')} hitSlop={8}>
+          <Text style={[st.link, { color: colors.muted }]}>🔔 Lembrete às {formatarHorario(lembrete.hora, lembrete.minuto)} · mudar</Text>
         </Pressable>
       )}
 

@@ -1,4 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/stores/game';
 import { Icon } from '@/components/ui';
 import { colors, fonts } from '@/theme';
@@ -13,6 +14,8 @@ const TABS = [
 
 export default function TabLayout() {
   const onboarded = useGame((s) => Boolean(s.db?.profile.onboardedAt));
+  // Espaço da barra de navegação do Android (botões ou gestos): a barra de abas fica acima dela.
+  const { bottom } = useSafeAreaInsets();
   // Primeiro acesso: o personagem é criado antes de qualquer outra tela.
   if (!onboarded) return <Redirect href="/onboarding" />;
 
@@ -23,7 +26,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: '#5E5573',
         tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line, height: 84, paddingTop: 8 },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line, height: 64 + Math.max(bottom, 8), paddingTop: 8, paddingBottom: Math.max(bottom, 8) },
         sceneStyle: { backgroundColor: colors.ground },
       }}>
       {TABS.map((t) => (

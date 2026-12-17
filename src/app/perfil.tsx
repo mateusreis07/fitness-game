@@ -2,14 +2,14 @@
 // de looks e controle de privacidade (RF-002, RF-018).
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, Chip, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
 import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
 import { Personagem } from '@/modules/avatar/Personagem';
 import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
 import { COLLECTIONS, ITEMS } from '@/modules/catalog/data';
-import { ativarLembrete, desativarLembrete, lembreteDisponivel, useLembrete } from '@/modules/habits/lembrete';
-import { HORAS_LEMBRETE } from '@/modules/habits/lembreteTexto';
+import { ativarLembrete, definirHorario, desativarLembrete, lembreteDisponivel, testarLembrete, useLembrete } from '@/modules/habits/lembrete';
+import { formatarHorario, HORAS_LEMBRETE, PASSO_MINUTOS, somarMinutos } from '@/modules/habits/lembreteTexto';
 import { usandoNuvem } from '@/services/backend';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
@@ -33,7 +33,6 @@ export default function Perfil() {
   const achievements = missions.filter((m) => m.mission.type === 'permanente');
   const looks = db.posts.filter((p) => p.author === db.profile.username && p.look);
   const isPublic = db.profile.visibility === 'publico';
-  const lembrete = useLembrete();
 
   async function save() {
     const err = await updateProfile({ username: form.username, displayName: form.displayName, bio: form.bio, visibility: form.visibility });
@@ -155,40 +154,76 @@ export default function Perfil() {
       {lembreteDisponivel && (
         <>
           <H2>Lembretes</H2>
-          <Card style={{ gap: 12, marginTop: -6 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.strong}>Lembrete da ofensiva</Text>
-                <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
-                  {lembrete.ativo
-                    ? `Todo dia às ${lembrete.hora}h, se ainda não houver atividade no dia.`
-                    : 'Um aviso por dia para não perder a sequência.'}
-                </Body>
-              </View>
-              <Switch
-                value={lembrete.ativo}
-                onValueChange={(v) => void (v ? ativarLembrete(lembrete.hora, db.activities) : desativarLembrete())}
-                trackColor={{ true: colors.primary, false: colors.track }}
-                accessibilityLabel="Lembrete da ofensiva"
-              />
-            </Row>
-            {lembrete.negado && (
-              <Body style={{ fontSize: 12, lineHeight: 16, color: colors.danger }}>
-                As notificações estão bloqueadas para o app. Libere nas configurações do Android.
-              </Body>
-            )}
-            {lembrete.ativo && (
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                {HORAS_LEMBRETE.map((h) => (
-                  <Chip key={h} label={`${h}h`} on={lembrete.hora === h} onPress={() => void ativarLembrete(h, db.activities)} />
-                ))}
-              </Row>
-            )}
-          </Card>
+          <LembreteCard />
         </>
       )}
       {usandoNuvem && <ContaCard />}
     </Screen>
+  );
+}
+
+function LembreteCard() {
+  const db = useDb();
+  const lembrete = useLembrete();
+  const [teste, setTeste] = useState<string | null>(null);
+  const horario = formatarHorario(lembrete.hora, lembrete.minuto);
+  const mudar = (hora: number, minuto: number) => void definirHorario(hora, minuto, db.activities);
+  const ajustar = (delta: number) => {
+    const t = somarMinutos(lembrete.hora, lembrete.minuto, delta);
+    mudar(t.hora, t.minuto);
+  };
+
+  async function testar() {
+    const ok = await testarLembrete(10);
+    setTeste(ok ? 'Aviso de teste em 10 segundos. Pode bloquear a tela ou sair do app.' : null);
+  }
+
+  return (
+    <Card style={{ gap: 12, marginTop: -6 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.strong}>Lembrete da ofensiva</Text>
+          <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+            {lembrete.ativo
+              ? `Todo dia às ${horario}, se ainda não houver atividade no dia.`
+              : 'Um aviso por dia para não perder a sequência.'}
+          </Body>
+        </View>
+        <Switch
+          value={lembrete.ativo}
+          onValueChange={(v) => void (v ? ativarLembrete(db.activities) : desativarLembrete())}
+          trackColor={{ true: colors.primary, false: colors.track }}
+          accessibilityLabel="Lembrete da ofensiva"
+        />
+      </Row>
+      {lembrete.negado && (
+        <Body style={{ fontSize: 12, lineHeight: 16, color: colors.danger }}>
+          As notificações estão bloqueadas para o app. Libere nas configurações do Android.
+        </Body>
+      )}
+
+      <Text style={st.label}>Horário</Text>
+      <Row style={{ justifyContent: 'center', gap: 18 }}>
+        <Pressable style={st.ajuste} onPress={() => ajustar(-PASSO_MINUTOS)} accessibilityRole="button" accessibilityLabel={`${PASSO_MINUTOS} minutos mais cedo`} hitSlop={6}>
+          <Text style={st.ajusteTxt}>−</Text>
+        </Pressable>
+        <Text style={st.horario} accessibilityLabel={`Horário do lembrete: ${horario}`}>{horario}</Text>
+        <Pressable style={st.ajuste} onPress={() => ajustar(PASSO_MINUTOS)} accessibilityRole="button" accessibilityLabel={`${PASSO_MINUTOS} minutos mais tarde`} hitSlop={6}>
+          <Text style={st.ajusteTxt}>+</Text>
+        </Pressable>
+      </Row>
+      <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+        {HORAS_LEMBRETE.map((h) => (
+          <Chip key={h} label={`${h}h`} on={lembrete.hora === h && lembrete.minuto === 0} onPress={() => mudar(h, 0)} />
+        ))}
+      </Row>
+      <Body muted style={{ fontSize: 12, lineHeight: 16, textAlign: 'center' }}>
+        Toque em − ou + para ajustar de {PASSO_MINUTOS} em {PASSO_MINUTOS} minutos.
+      </Body>
+
+      <Button label="Enviar um aviso de teste" variant="light" onPress={() => void testar()} />
+      {teste && <Body muted style={{ fontSize: 12, lineHeight: 16, textAlign: 'center' }}>{teste}</Body>}
+    </Card>
   );
 }
 
@@ -202,6 +237,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const st = StyleSheet.create({
+  label: { fontFamily: fonts.semibold, fontSize: 12, color: colors.muted, marginBottom: -6 },
+  horario: { fontFamily: fonts.display, fontSize: 36, color: colors.ink, minWidth: 110, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  ajuste: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  ajusteTxt: { fontFamily: fonts.bold, fontSize: 22, color: colors.ink, lineHeight: 26 },
   stage: { height: 270, borderRadius: 32, backgroundColor: colors.lilacSoft, overflow: 'hidden' },
   ring: { position: 'absolute', right: -50, top: -50, width: 180, height: 180, borderRadius: 90, borderWidth: 30, borderColor: colors.peach },
   pedestal: { position: 'absolute', alignSelf: 'center', bottom: 14, width: 180, height: 34, borderRadius: 90, backgroundColor: '#CDBBF5' },

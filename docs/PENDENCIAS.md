@@ -60,6 +60,15 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 - [ ] **Protótipo no canvas (claude.ai) ainda cabeçudo:** o app já foi atualizado; o canvas de design não.
 
+## Lembrete com horário livre
+
+- [x] 17/12/2026, celular pelo cabo: Perfil → Lembretes mostra o horário com − / + (15 min) e atalhos; + mudou para 19:15;
+      "Enviar um aviso de teste" gerou a notificação no canal de lembretes. Testes da regra 6/6.
+- [x] 17/12/2026: barra de abas ficava atrás dos botões de navegação do Android (metade escondida). Agora a altura usa a
+      área segura do sistema; telas fora das abas ganham folga no fim. Conferido no celular (navegação por botões).
+- [ ] Barra de abas com navegação por gestos e no APK sem cabo (quando gerar um novo).
+- [ ] Ver o aviso de verdade no horário escolhido, com o app fechado (e no APK sem cabo, quando gerar um novo).
+
 ## Supabase (ver docs/SUPABASE.md)
 
 - [ ] **Fila sem internet:** terminar uma atividade em modo avião e ver ela ser enviada ao voltar a conexão.

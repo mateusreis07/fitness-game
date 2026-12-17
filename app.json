@@ -47,12 +47,27 @@
       ],
       "expo-asset",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#7A5AE0"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "O app usa sua localização para medir caminhadas e corridas e transformar a distância em XP e moedas. Com a tela bloqueada, a medição continua durante a atividade.",
           "locationWhenInUsePermission": "O app usa sua localização para medir caminhadas e corridas e transformar a distância em XP e moedas.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# expo-gl: GLView é criado por reflexão (construtor Context, AppContext); sem isso o APK minificado fecha ao abrir o 3D.\n-keep class expo.modules.gl.** { *; }\n# Outras views nativas do Expo criadas por reflexão.\n-keepclassmembers class * extends android.view.View { public <init>(android.content.Context, expo.modules.kotlin.AppContext); }"
+          }
         }
       ]
     ],

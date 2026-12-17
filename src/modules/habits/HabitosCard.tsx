@@ -7,6 +7,7 @@ import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
 import type { WeeklyGoal } from '@/types';
 import { descreverMeta, goalReward, GOAL_OPTIONS } from './habits';
+import { ativarLembrete, lembreteDisponivel, useLembrete } from './lembrete';
 
 function mensagemOfensiva(atual: number, emRisco: boolean, hojeFeito: boolean, proximo: number | null): string {
   if (atual === 0) return 'Faça uma atividade hoje para começar uma ofensiva.';
@@ -21,6 +22,8 @@ const formatarProgresso = (g: WeeklyGoal, p: number) =>
 export function HabitosCard() {
   const { ofensiva: of, semana, meta } = useHabits();
   const setWeeklyGoal = useGame((s) => s.setWeeklyGoal);
+  const activities = useGame((s) => s.db?.activities ?? []);
+  const lembrete = useLembrete();
   const [editando, setEditando] = useState(false);
   const [metrica, setMetrica] = useState<WeeklyGoal['metric']>(meta.goal.metric);
 
@@ -59,6 +62,13 @@ export function HabitosCard() {
         ))}
       </Row>
       <Body muted style={{ fontSize: 12, lineHeight: 16 }}>{mensagemOfensiva(of.atual, of.emRisco, of.hojeFeito, of.proximoMarco)}</Body>
+      {lembreteDisponivel && lembrete.carregado && !lembrete.ativo && (
+        <Pressable accessibilityRole="button" onPress={() => void ativarLembrete(lembrete.hora, activities)} hitSlop={8}>
+          <Text style={st.link}>
+            {lembrete.negado ? 'Notificações bloqueadas · libere nas configurações' : `Me lembrar às ${lembrete.hora}h para não perder a ofensiva`}
+          </Text>
+        </Pressable>
+      )}
 
       <View style={st.divider} />
 

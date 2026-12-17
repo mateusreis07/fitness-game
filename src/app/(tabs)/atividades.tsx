@@ -7,8 +7,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Badge, Body, Button, Card, H1, H2, Icon, Row, Screen, Segmented } from '@/components/ui';
 import { useDb } from '@/hooks/useDerived';
 import { elapsedS, useGps } from '@/modules/activities/gps/store';
-import { trackSummary, type GpsPoint } from '@/modules/activities/gps/track';
+import { trackSummary } from '@/modules/activities/gps/track';
 import { gpsAvailable, pauseGps, requestGpsPermission, resumeGps, startGps, stopGps, type GpsPermission } from '@/modules/activities/gps/tracker';
+import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
 import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
 import type { ActivityInput, ActivityType } from '@/types';
@@ -138,7 +139,7 @@ export default function Atividades() {
   const shownDistance = usandoGps ? gps.track.distanceM : distance;
   const shownElapsed = usandoGps ? elapsedS(gps) : elapsed;
   const progress = Math.min(1, shownDistance / 3000);
-  const rota = usandoGps ? routePath(gps.track.route) : null;
+  const pontosMapa = usandoGps ? (gps.track.route.length ? gps.track.route : gps.track.last ? [gps.track.last] : []) : [];
   const sinal = gps.track.lastAcc;
   const chipGps = !usandoGps
     ? 'GPS simulado'
@@ -165,15 +166,12 @@ export default function Atividades() {
       )}
 
       <View style={st.map}>
+        {pontosMapa.length > 0 ? (
+          <MapaTrajeto route={pontosMapa} height={190} />
+        ) : (
         <Svg width="100%" height="100%" viewBox="0 0 350 190" preserveAspectRatio="xMidYMid slice">
           <Path d="M0 40 H350 M0 100 H350 M0 160 H350 M60 0 V190 M150 0 V190 M250 0 V190" stroke="#FFFFFF" strokeWidth={10} />
-          {rota ? (
-            <>
-              <Path d={rota.d} fill="none" stroke={colors.primary} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-              <Circle cx={rota.start[0]} cy={rota.start[1]} r={7} fill="#FFFFFF" stroke={colors.primary} strokeWidth={3} />
-              <Circle cx={rota.end[0]} cy={rota.end[1]} r={8} fill={colors.primary} stroke="#FFFFFF" strokeWidth={3} />
-            </>
-          ) : usandoGps ? null : (
+          {usandoGps ? null : (
             <>
               <Path d="M60 160 V100 H150 V40 H250 V100" fill="none" stroke={colors.track} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
               <Path
@@ -185,6 +183,7 @@ export default function Atividades() {
             </>
           )}
         </Svg>
+        )}
         <View style={[st.mapChip, { left: 12 }]}>
           <Icon name="lock" size={13} />
           <Text style={st.mapChipText}>Trajeto privado · só você vê</Text>
@@ -267,31 +266,6 @@ export default function Atividades() {
       </View>
     </Screen>
   );
-}
-
-/** Lado mínimo do quadro em metros: trajetos curtos não são ampliados a ponto de exagerar o tremor do GPS. */
-const MIN_SPAN_M = 150;
-
-/** Converte o trajeto em um desenho dentro do quadro do mapa (350×190), em escala real e com zoom limitado. */
-function routePath(route: GpsPoint[]): { d: string; start: [number, number]; end: [number, number] } | null {
-  if (route.length < 2) return null;
-  const lat0 = route[0].lat;
-  const lon0 = route[0].lon;
-  const k = Math.cos((lat0 * Math.PI) / 180);
-  const xy = route.map((p) => [(p.lon - lon0) * 111320 * k, -(p.lat - lat0) * 110540] as const);
-  const xs = xy.map((q) => q[0]);
-  const ys = xy.map((q) => q[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const span = Math.max(maxX - minX, (maxY - minY) * (300 / 150), MIN_SPAN_M);
-  const scale = 300 / span;
-  const ox = (350 - (maxX - minX) * scale) / 2;
-  const oy = (190 - (maxY - minY) * scale) / 2;
-  const pts = xy.map(([x, y]) => [ox + (x - minX) * scale, oy + (y - minY) * scale] as [number, number]);
-  return {
-    d: pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' '),
-    start: pts[0],
-    end: pts[pts.length - 1],
-  };
 }
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {

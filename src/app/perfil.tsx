@@ -3,11 +3,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Badge, Body, Button, Card, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
+import { Badge, Body, Button, Card, Chip, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
 import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
 import { Personagem } from '@/modules/avatar/Personagem';
 import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
 import { COLLECTIONS, ITEMS } from '@/modules/catalog/data';
+import { ativarLembrete, desativarLembrete, lembreteDisponivel, useLembrete } from '@/modules/habits/lembrete';
+import { HORAS_LEMBRETE } from '@/modules/habits/lembreteTexto';
 import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
 import { formatKm } from '@/utils/dates';
@@ -29,6 +31,7 @@ export default function Perfil() {
   const achievements = missions.filter((m) => m.mission.type === 'permanente');
   const looks = db.posts.filter((p) => p.author === db.profile.username && p.look);
   const isPublic = db.profile.visibility === 'publico';
+  const lembrete = useLembrete();
 
   async function save() {
     const err = await updateProfile({ username: form.username, displayName: form.displayName, bio: form.bio, visibility: form.visibility });
@@ -146,6 +149,42 @@ export default function Perfil() {
           Seus trajetos de GPS ficam só com você e servem apenas para validar as atividades. Eles nunca aparecem no perfil, no feed nem nos cards.
         </Body>
       </Card>
+
+      {lembreteDisponivel && (
+        <>
+          <H2>Lembretes</H2>
+          <Card style={{ gap: 12, marginTop: -6 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={st.strong}>Lembrete da ofensiva</Text>
+                <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+                  {lembrete.ativo
+                    ? `Todo dia às ${lembrete.hora}h, se ainda não houver atividade no dia.`
+                    : 'Um aviso por dia para não perder a sequência.'}
+                </Body>
+              </View>
+              <Switch
+                value={lembrete.ativo}
+                onValueChange={(v) => void (v ? ativarLembrete(lembrete.hora, db.activities) : desativarLembrete())}
+                trackColor={{ true: colors.primary, false: colors.track }}
+                accessibilityLabel="Lembrete da ofensiva"
+              />
+            </Row>
+            {lembrete.negado && (
+              <Body style={{ fontSize: 12, lineHeight: 16, color: colors.danger }}>
+                As notificações estão bloqueadas para o app. Libere nas configurações do Android.
+              </Body>
+            )}
+            {lembrete.ativo && (
+              <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                {HORAS_LEMBRETE.map((h) => (
+                  <Chip key={h} label={`${h}h`} on={lembrete.hora === h} onPress={() => void ativarLembrete(h, db.activities)} />
+                ))}
+              </Row>
+            )}
+          </Card>
+        </>
+      )}
     </Screen>
   );
 }

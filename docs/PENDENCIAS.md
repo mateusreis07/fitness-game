@@ -34,6 +34,9 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] **Ofensiva e meta semanal ao longo dos dias:** conferir no uso real a virada da meia-noite (ofensiva "em risco"
       até o fim do dia, zerando só se passar um dia inteiro sem atividade), a virada da semana na segunda-feira
       (meta volta a 0 e o bônus pode ser ganho de novo) e os prêmios de 7, 14 e 30 dias.
+- [ ] **Lembrete da ofensiva:** confirmar que o aviso chega na hora escolhida com o app fechado (MIUI costuma
+      segurar alarmes de apps em economia de bateria) e que tocar nele abre a tela de Atividades.
+- [ ] **Mapa na caminhada real:** blocos do OpenStreetMap carregando com 4G, trajeto alinhado às ruas.
 - [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
       teclado no cadastro, desempenho do personagem 3D e rolagem.
 - [ ] **iPhone:** só via EAS (não há Mac). Confirmar conta Expo.
@@ -61,6 +64,9 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
 - [ ] Quando ligar o Supabase (hoje tudo é local).
+- [ ] Mapa: os blocos vêm direto do servidor do OpenStreetMap, que só permite uso leve. Antes de publicar,
+      trocar por um provedor com chave (MapTiler, Stadia, etc.) em `src/modules/activities/MapaTrajeto.tsx`.
+      O pedido dos blocos revela ao provedor a região aproximada do trajeto (como qualquer mapa).
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
 - [ ] Ofensiva: hoje basta 1 atividade aprovada por dia e não há "congelamento" para dia de descanso.
       Prêmios de ofensiva (3/7/14/30 dias) e bônus da meta semanal são palpites (`src/modules/habits/habits.ts`).
@@ -74,6 +80,8 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [x] 16/12/2026: atividade com GPS salva no celular (`ffg:gps:atual`, a cada 5 s) e restaurada após fechar o app à força: tempo continua, GPS religado, aviso "Atividade recuperada".
 
 - [x] 16/12/2026: 1º teste de GPS na rua: 485 leituras em 17 min (uma a cada 2 s, inclusive com a tela bloqueada), precisão ~8 m, sem saltos; distância inflada pelo tremor (corrigido no filtro).
+
+- [x] 16/12/2026: APK sem cabo ("Fitness Fashion (teste)") instalado e abrindo com o personagem 3D, após corrigir o fechamento (regras ProGuard do expo-gl).
 
 - [x] 16/12/2026: APK de desenvolvimento gerado pelo EAS (conta mateusreis), instalado e abrindo o app pelo cabo.
 

@@ -54,6 +54,22 @@ Abra o app **Fitness Fashion Game** (não o Expo Go) e escolha o servidor `http:
 Mudanças de código aparecem na hora, como no Expo Go. Só é preciso gerar outro APK quando entrar um novo
 módulo nativo ou mudar permissões no `app.json`.
 
+## APK sem cabo (perfil "preview")
+
+Para usar o app no dia a dia, sem computador, existe o perfil `preview`: o código vai embutido no APK.
+Ele é instalado **ao lado** do APK de desenvolvimento, com outro nome ("Fitness Fashion (teste)"), outro
+pacote (`com.mateusreis07.fitnessfashiongame.teste`) e dados próprios (`app.config.js` + `APP_VARIANT`
+no `eas.json`). Cada mudança de código só chega nele gerando outro APK:
+
+```powershell
+npx eas-cli build --platform android --profile preview
+```
+
+O APK `preview` é minificado (R8), e o R8 apagava o construtor da tela 3D do `expo-gl`, que não traz
+regras próprias: o app fechava ao abrir o Início (`Didn't find a correct constructor`). As regras
+`-keep` ficam no plugin `expo-build-properties` do `app.json`; não remova. Ao ver o app de teste fechar
+sozinho, ligue o cabo e leia o erro com `adb logcat -b crash -d`.
+
 ## Expo Go continua funcionando
 
 Com o `expo-dev-client` instalado, o `npx expo start` passa a abrir no APK próprio por padrão. Para usar o
@@ -79,3 +95,6 @@ Isso só acrescenta certificados confiáveis; não desliga a verificação.
 
 - 16/12/2026: projeto `@mateusreis/fitness-fashion-game` criado no expo.dev; keystore gerada na nuvem;
   primeiro build de desenvolvimento enviado.
+- 16/12/2026: novo APK de desenvolvimento (entrou `expo-notifications` para o lembrete da ofensiva) e
+  primeiro APK `preview` sem cabo.
+- 16/12/2026: o 1º APK `preview` fechava sozinho (R8 x `expo-gl`); corrigido com regras ProGuard e novo APK.

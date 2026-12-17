@@ -40,6 +40,8 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] **Detalhe da atividade com trajeto salvo:** depois de uma caminhada com GPS, abrir a atividade no histórico e
       ver o mapa do percurso (o trajeto fica só no celular, chave `ffg:trajetos:v1`, até 100 atividades).
       Atividades feitas antes desta versão não têm trajeto guardado.
+- [ ] **Loja do dia e conjuntos no celular:** conferir a vitrine, o presente do dia, a compra, o bônus do conjunto e o
+      "Vestir conjunto" com o personagem 3D. Ver a vitrine trocar depois da meia-noite com o app aberto.
 - [ ] **Estatísticas no celular:** conferir a tela no aparelho (gráfico, toques nos recordes, "Ver todas").
 - [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
       teclado no cadastro, desempenho do personagem 3D e rolagem.
@@ -72,12 +74,22 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       trocar por um provedor com chave (MapTiler, Stadia, etc.) em `src/modules/activities/MapaTrajeto.tsx`.
       O pedido dos blocos revela ao provedor a região aproximada do trajeto (como qualquer mapa).
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
+- [ ] Loja do dia: preços por raridade (120/240/450/900), chances (55/28/13/4%), 25% de desconto no destaque,
+      presente de 10–30 moedas e bônus dos conjuntos (150–300 moedas) são palpites (`src/modules/shop/shop.ts`,
+      `SETS` em `src/modules/catalog/data.ts`). A vitrine é igual para todos no mesmo dia; com o Supabase, sortear no servidor.
+- [ ] Mudar a data do celular muda a loja do dia e libera outro presente. Aceitável enquanto é tudo local; o
+      servidor resolve.
 - [ ] Recordes: ritmo só conta a partir de 1 km e atividades simuladas entram nos recordes (são de teste).
       Avaliar se recordes devem valer só para GPS quando o modo simulado sair do app.
 - [ ] Ofensiva: hoje basta 1 atividade aprovada por dia e não há "congelamento" para dia de descanso.
       Prêmios de ofensiva (3/7/14/30 dias) e bônus da meta semanal são palpites (`src/modules/habits/habits.ts`).
 
 ## Já verificado
+
+- [x] 16/12/2026: loja do dia, presente diário e conjuntos: 21/21 testes (vitrine fixa no dia, 4 peças distintas,
+      destaque raro+ com desconto, todas as 15 peças do rodízio aparecem, lendária em ~11% dos dias, compra só no dia
+      da vitrine, presente 1x por dia, bônus do conjunto pago uma vez); no navegador, compra que completou o
+      conjunto Doce de Rua, bônus e "Vestir conjunto" no personagem 3D.
 
 - [x] 16/12/2026: estatísticas e recordes: cálculo testado com datas (16/16: semana, mês, comparação com o mesmo
       trecho do período anterior, filtro por modalidade, recordes separados, rejeitadas fora, virada de mês);

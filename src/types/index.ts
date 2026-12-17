@@ -10,7 +10,9 @@ export type UnlockRule =
   | { type: 'inicial' }
   | { type: 'loja'; price: number }
   | { type: 'missao'; missionId: string }
-  | { type: 'nivel'; level: number };
+  | { type: 'nivel'; level: number }
+  /** Só pode ser comprada nos dias em que aparece na loja do dia (preço pela raridade). */
+  | { type: 'rotativa' };
 
 export type ItemForma =
   | 'moletom'
@@ -49,6 +51,16 @@ export interface Collection {
   ink: string;
   /** ISO; ausente = coleção permanente. */
   endsAt?: string;
+}
+
+/** Conjunto: peças que, reunidas, rendem um bônus único e podem ser vestidas de uma vez. */
+export interface ItemSet {
+  id: string;
+  name: string;
+  description: string;
+  collectionId: string;
+  itemIds: string[];
+  reward: { xp?: number; coins?: number };
 }
 
 export interface BaseModel {
@@ -95,7 +107,7 @@ export interface LedgerEntry {
   id: string;
   kind: CurrencyKind;
   amount: number;
-  source: 'atividade' | 'missao' | 'compra' | 'inicial';
+  source: 'atividade' | 'missao' | 'compra' | 'inicial' | 'presente';
   sourceId: string;
   idempotencyKey: string;
   createdAt: string;

@@ -6,6 +6,8 @@ import { validateActivity } from '@/modules/activities/validation';
 import { settleHabits } from '@/modules/habits/habits';
 import { missionProgress, periodKey } from '@/modules/missions/progress';
 import { levelFromXp } from '@/modules/progression/levels';
+import { settleSets } from '@/modules/sets/sets';
+import { chavePresente, precoHoje, presenteDisponivel, valorPresente } from '@/modules/shop/shop';
 import type { Activity, ActivityInput, GameDb, Item, Mission } from '@/types';
 import { dayKey } from '@/utils/dates';
 import { uid } from '@/utils/id';
@@ -60,6 +62,7 @@ export function settleProgress(db: GameDb, now: Date, completed: Mission[], unlo
     }
     const antes = completed.length;
     db = settleHabits(db, now, completed);
+    db = settleSets(db, now, completed);
     if (completed.length > antes) changed = true;
     const level = levelFromXp(balance(db.ledger, 'xp')).level;
     for (const it of ITEMS) {
@@ -131,24 +134,45 @@ export function processActivity(db: GameDb, input: ActivityInput, now = new Date
   };
 }
 
-export type PurchaseError = 'nao_encontrado' | 'nao_vendido' | 'ja_possui' | 'saldo_insuficiente';
+export type PurchaseError = 'nao_encontrado' | 'nao_vendido' | 'fora_da_loja' | 'ja_possui' | 'saldo_insuficiente';
 
-export function purchaseItem(db: GameDb, itemId: string, now = new Date()): { db: GameDb; error?: PurchaseError; unlocked: Item[] } {
+export interface PurchaseResult {
+  db: GameDb;
+  error?: PurchaseError;
+  unlocked: Item[];
+  /** Conjuntos/missões completados pela compra. */
+  completed: Mission[];
+}
+
+export function purchaseItem(db: GameDb, itemId: string, now = new Date()): PurchaseResult {
+  const fail = (error: PurchaseError): PurchaseResult => ({ db, error, unlocked: [], completed: [] });
   const item = itemById(itemId);
-  if (!item) return { db, error: 'nao_encontrado', unlocked: [] };
-  if (item.unlock.type !== 'loja') return { db, error: 'nao_vendido', unlocked: [] };
-  if (owns(db, itemId)) return { db, error: 'ja_possui', unlocked: [] };
-  if (balance(db.ledger, 'moedas') < item.unlock.price) return { db, error: 'saldo_insuficiente', unlocked: [] };
+  if (!item) return fail('nao_encontrado');
+  if (item.unlock.type !== 'loja' && item.unlock.type !== 'rotativa') return fail('nao_vendido');
+  if (owns(db, itemId)) return fail('ja_possui');
+  // Peça da loja do dia só se compra no dia em que está na vitrine, pelo preço daquele dia.
+  const price = precoHoje(itemId, now);
+  if (price == null) return fail('fora_da_loja');
+  if (balance(db.ledger, 'moedas') < price) return fail('saldo_insuficiente');
   const unlocked: Item[] = [];
   let next: GameDb = {
     ...db,
-    ledger: post(db.ledger, { kind: 'moedas', amount: -item.unlock.price, source: 'compra', sourceId: itemId, idempotencyKey: `compra:${itemId}` }, now),
+    ledger: post(db.ledger, { kind: 'moedas', amount: -price, source: 'compra', sourceId: itemId, idempotencyKey: `compra:${itemId}` }, now),
   };
   next = grantItem(next, itemId, 'loja', now, unlocked);
-  // Comprar pode completar uma missão de coleção.
+  // Comprar pode completar uma missão de coleção ou um conjunto.
   const completed: Mission[] = [];
   next = settleProgress(next, now, completed, unlocked);
-  return { db: next, unlocked };
+  return { db: next, unlocked, completed };
+}
+
+/** Presente do dia: algumas moedas, uma vez por dia. */
+export function claimDailyGift(db: GameDb, now = new Date()): { db: GameDb; amount: number; error?: 'ja_recebido' } {
+  if (!presenteDisponivel(db, now)) return { db, amount: 0, error: 'ja_recebido' };
+  const dia = dayKey(now);
+  const amount = valorPresente(dia);
+  const ledger = post(db.ledger, { kind: 'moedas', amount, source: 'presente', sourceId: dia, idempotencyKey: chavePresente(dia) }, now);
+  return { db: { ...db, ledger }, amount };
 }
 
 export const missionName = (id: string) => missionById(id)?.name ?? id;

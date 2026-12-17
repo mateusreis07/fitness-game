@@ -3,7 +3,7 @@ import { backend } from '@/services/backend';
 import type { ActivityResult, PurchaseError } from '@/modules/economy/rewards';
 import type { EquipError } from '@/modules/avatar/equip';
 import type { ProfileInput } from '@/services/backend/types';
-import type { ActivityInput, AvatarAppearance, GameDb, Item, WeeklyGoal } from '@/types';
+import type { ActivityInput, AvatarAppearance, GameDb, Item, Mission, WeeklyGoal } from '@/types';
 
 interface GameState {
   db: GameDb | null;
@@ -13,7 +13,8 @@ interface GameState {
   updateProfile(profile: ProfileInput): Promise<string | undefined>;
   saveAvatar(a: AvatarAppearance): Promise<EquipError | undefined>;
   submitActivity(input: ActivityInput): Promise<ActivityResult>;
-  buyItem(itemId: string): Promise<{ error?: PurchaseError; unlocked: Item[] }>;
+  buyItem(itemId: string): Promise<{ error?: PurchaseError; unlocked: Item[]; completed: Mission[] }>;
+  claimDailyGift(): Promise<number>;
   toggleLike(postId: string): Promise<void>;
   publishLook(text: string): Promise<void>;
   setWeeklyGoal(goal: WeeklyGoal): Promise<string | undefined>;
@@ -48,9 +49,14 @@ export const useGame = create<GameState>((set) => ({
     return result;
   },
   async buyItem(itemId) {
-    const { db, error, unlocked } = await backend.buyItem(itemId);
+    const { db, error, unlocked, completed } = await backend.buyItem(itemId);
     set({ db });
-    return { error, unlocked };
+    return { error, unlocked, completed };
+  },
+  async claimDailyGift() {
+    const { db, amount } = await backend.claimDailyGift();
+    set({ db });
+    return amount;
   },
   async toggleLike(postId) {
     set({ db: await backend.toggleLike(postId) });

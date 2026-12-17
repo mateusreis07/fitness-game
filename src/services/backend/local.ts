@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { validateAppearance, lookFromAppearance } from '@/modules/avatar/equip';
 import { levelFromXp } from '@/modules/progression/levels';
 import { balance } from '@/modules/economy/ledger';
-import { processActivity, purchaseItem } from '@/modules/economy/rewards';
+import { claimDailyGift, processActivity, purchaseItem } from '@/modules/economy/rewards';
 import { ITEMS } from '@/modules/catalog/data';
 import { isValidGoal } from '@/modules/habits/habits';
 import { displayNameError, normalizeUsername, usernameError } from '@/modules/profile/validation';
@@ -85,6 +85,12 @@ export const localBackend: Backend = {
 
   async buyItem(itemId) {
     const out = purchaseItem(await read(), itemId);
+    if (!out.error) await write(out.db);
+    return out;
+  },
+
+  async claimDailyGift() {
+    const out = claimDailyGift(await read());
     if (!out.error) await write(out.db);
     return out;
   },

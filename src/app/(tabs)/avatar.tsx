@@ -5,6 +5,7 @@ import { useDb } from '@/hooks/useDerived';
 import { checkEquip } from '@/modules/avatar/equip';
 import { Peca } from '@/modules/avatar/Peca';
 import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
+import { conjuntoVestido } from '@/modules/sets/sets';
 import { BASE_MODELS, HAIR_COLORS, ITEMS, SKIN_TONES, STARTER_EQUIPMENT } from '@/modules/catalog/data';
 import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
@@ -53,6 +54,8 @@ export default function AvatarScreen() {
     setMsg(err ? 'Não foi possível salvar: há uma peça incompatível ou fora do inventário.' : 'Look salvo.');
   }
 
+  const conjunto = conjuntoVestido(draft);
+
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -71,6 +74,11 @@ export default function AvatarScreen() {
             {BASE_MODELS.find((b) => b.id === draft.baseId)?.name}
           </Text>
         </View>
+        {conjunto && (
+          <View style={st.setChip}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: colors.ink }}>Conjunto {conjunto.name}</Text>
+          </View>
+        )}
       </View>
       {msg && <Body muted style={{ marginTop: -6 }}>{msg}</Body>}
 
@@ -165,6 +173,7 @@ const st = StyleSheet.create({
   ball: { position: 'absolute', left: 22, top: 70, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.coin },
   pedestal: { position: 'absolute', alignSelf: 'center', bottom: 14, width: 200, height: 36, borderRadius: 100, backgroundColor: '#B8E8DA' },
   stageAvatar: { position: 'absolute', bottom: 22, alignSelf: 'center' },
+  setChip: { position: 'absolute', right: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.butter, borderRadius: radius.pill },
   stageChip: { position: 'absolute', left: 14, bottom: 14, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.card, borderRadius: radius.pill },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.card, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

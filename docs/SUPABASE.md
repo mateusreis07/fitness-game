@@ -1,0 +1,74 @@
+# Supabase (contas e jogo na nuvem)
+
+Projeto: `fitness-game` (ref `szkwxzuajmibhlmuzrac`). Login por **e-mail e senha**. Começou do zero na
+nuvem em 17/12/2026 (o progresso que estava só no celular não foi migrado).
+
+## Como funciona
+
+```
+App ──(login, Supabase Auth)──► sessão guardada no aparelho
+App ──(ação: atividade, compra…)──► Edge Function "game" ──► aplicar_mudancas() ──► tabelas
+App ◄──(estado novo do jogo)────────┘
+```
+
+- **O app só lê.** As tabelas têm RLS (cada um lê só o que é seu; o feed é visível para quem está
+  logado) e o papel `authenticated` não tem permissão de escrita.
+- **Quem grava é a Edge Function `game`** (`supabase/functions/game/index.ts`): confere o token do
+  login, lê o estado do jogador, aplica a ação com **as mesmas regras do app** e grava só o que mudou,
+  de uma vez, pela função `aplicar_mudancas` (só `service_role` pode chamá-la), com trava de versão.
+- As regras vêm de `src/` empacotadas em `supabase/functions/game/logica.js`
+  (`npm run servidor:build`, arquivo gerado: não edite à mão). No pacote, as contas de dia/semana
+  usam o **horário de Brasília** (`src/server/data-brasil.ts`), porque o servidor roda em UTC.
+- Idempotência no banco: a mesma atividade (`client_id`), o mesmo lançamento no razão
+  (`idempotency_key`) e o mesmo resgate (`missão + período`) nunca entram duas vezes.
+- **Sem internet:** o app abre com a última cópia da conta guardada no aparelho; atividade terminada
+  sem conexão vai para uma fila (`ffg:nuvem:<usuário>:fila`) e é enviada ao abrir o app com internet.
+  O servidor recusa atividade no futuro ou com mais de 7 dias.
+- **Trajeto do GPS nunca vai para o servidor**: só o resumo (distância, tempo, qualidade do GPS).
+- Sem o `.env`, o app volta a rodar só no aparelho (backend local), como antes.
+
+## Configuração local
+
+`.env` na raiz (fora do git; modelo em `.env.example`):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://szkwxzuajmibhlmuzrac.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+```
+
+Só a chave **pública** vai no app. A secret/service_role e a senha do banco nunca entram no projeto.
+Depois de mudar o `.env`, reinicie o `npx expo start` (e gere APK novo para o app sem cabo).
+
+## Mudar o banco ou o servidor
+
+A CLI do Supabase está no projeto (`npx supabase`). Login feito uma vez com `npx supabase login` e
+`npx supabase link --project-ref szkwxzuajmibhlmuzrac`.
+
+| O quê | Comando |
+|---|---|
+| Nova tabela/coluna | criar `supabase/migrations/AAAAMMDDHHMMSS_nome.sql` e rodar `npm run banco:migrar` |
+| Mudou regra do jogo (src/) ou a função | `npm run servidor:deploy` |
+
+- **Rede da empresa:** a conexão direta com o Postgres (porta 5432/6543) é bloqueada, então
+  `supabase db push` trava em "Initialising login role". O `npm run banco:migrar`
+  (`tools/servidor/migrar.mjs`) aplica as migrações pela API HTTPS (`supabase db query --remote`) e
+  registra no histórico oficial (`supabase_migrations.schema_migrations`).
+- Toda mudança nas regras do jogo em `src/` precisa de `npm run servidor:deploy`, senão o servidor
+  continua com as regras antigas (o servidor é quem vale).
+
+## Tabelas
+
+| Tabela | Conteúdo |
+|---|---|
+| `profiles` | usuário (único), nome, bio, privacidade, aparência (`avatar`), meta da semana, versão |
+| `inventory` | peças de cada jogador |
+| `ledger` | lançamentos de XP e moedas (saldo = soma) |
+| `activities` | resumo das atividades (sem trajeto) |
+| `reward_claims` | missões, ofensiva, meta e conjuntos já resgatados |
+| `posts`, `post_likes`, view `feed` | social |
+
+## Confirmação de e-mail
+
+O projeto exige confirmar o e-mail no cadastro. O link confirma a conta, mas depois abre a "Site URL"
+padrão (`http://localhost:3000`), que dá erro: é só voltar ao app e entrar. Ajustar a Site URL (ou uma
+página de confirmação) em Authentication → URL Configuration antes de abrir para outras pessoas.

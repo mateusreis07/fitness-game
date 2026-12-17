@@ -60,6 +60,17 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 - [ ] **Protótipo no canvas (claude.ai) ainda cabeçudo:** o app já foi atualizado; o canvas de design não.
 
+## Supabase (ver docs/SUPABASE.md)
+
+- [ ] **Celular com a nuvem:** login no APK de desenvolvimento (cabo) e, depois, APK sem cabo novo (o `.env` entra no build).
+- [ ] **Fila sem internet:** terminar uma atividade em modo avião e ver ela ser enviada ao voltar a conexão.
+- [ ] **Outro aparelho:** entrar com a mesma conta e ver o mesmo progresso.
+- [ ] Site URL / página de confirmação de e-mail (hoje o link confirma, mas abre localhost:3000 com erro).
+- [ ] Confiança no cliente: distância e data vêm do app (validadas por velocidade e janela de 7 dias). Avaliar
+      limites extras (ex.: km por dia por conta) antes de abrir para outras pessoas.
+- [ ] Fuso: o servidor usa o horário de Brasília para todos. Guardar o fuso no perfil se houver jogadores em outros fusos.
+- [ ] O botão "Zerar dados de teste" apaga o progresso da conta na nuvem. Esconder antes de publicar.
+
 ## Decisões em aberto
 
 - [ ] Nome do app (hoje "[NOME DO APP]").
@@ -69,7 +80,6 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
-- [ ] Quando ligar o Supabase (hoje tudo é local).
 - [ ] Mapa: os blocos vêm direto do servidor do OpenStreetMap, que só permite uso leve. Antes de publicar,
       trocar por um provedor com chave (MapTiler, Stadia, etc.) em `src/modules/activities/MapaTrajeto.tsx`.
       O pedido dos blocos revela ao provedor a região aproximada do trajeto (como qualquer mapa).
@@ -85,6 +95,12 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       Prêmios de ofensiva (3/7/14/30 dias) e bônus da meta semanal são palpites (`src/modules/habits/habits.ts`).
 
 ## Já verificado
+
+- [x] 17/12/2026: Supabase no navegador com conta real: cadastro + confirmação de e-mail, login, onboarding, presente
+      do dia (+25), caminhada simulada (aprovada, 3 missões, nível 2, Boné Bala), compra na loja do dia; no banco:
+      148 moedas = 150 + 25 + 58 + 35 − 120, 9 peças, 3 resgates, tudo gravado pelo servidor (versão 5); recarregar
+      a página mantém tudo. Servidor: 13/13 testes no pacote com relógio em UTC; loja do dia igual no app e no servidor.
+      Banco: app sem permissão de escrita, função de gravação só para o servidor, chamada sem login → 401.
 
 - [x] 16/12/2026: loja do dia, presente diário e conjuntos: 21/21 testes (vitrine fixa no dia, 4 peças distintas,
       destaque raro+ com desconto, todas as 15 peças do rodízio aparecem, lendária em ~11% dos dias, compra só no dia

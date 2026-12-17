@@ -1,23 +1,11 @@
 // Backend local: guarda o estado do jogador no aparelho (AsyncStorage; localStorage na web)
-// e aplica as mesmas regras que o servidor aplicará.
+// e aplica as mesmas regras que o servidor aplica (as operações puras de ops.ts).
+// Usado quando o Supabase não está configurado (sem .env) e nos testes.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { validateAppearance, lookFromAppearance } from '@/modules/avatar/equip';
-import { levelFromXp } from '@/modules/progression/levels';
-import { balance } from '@/modules/economy/ledger';
-import { claimDailyGift, processActivity, purchaseItem } from '@/modules/economy/rewards';
-import { ITEMS } from '@/modules/catalog/data';
-import { isValidGoal } from '@/modules/habits/habits';
-import { displayNameError, normalizeUsername, usernameError } from '@/modules/profile/validation';
 import type { GameDb } from '@/types';
-import { uid } from '@/utils/id';
+import { ops } from './ops';
 import { createInitialDb } from './seed';
-import type { Backend, ProfileInput } from './types';
-
-function checkProfile(p: ProfileInput): { profile?: ProfileInput; error?: string } {
-  const error = usernameError(p.username) ?? displayNameError(p.displayName) ?? (p.bio.length > 120 ? 'Bio com no máximo 120 caracteres.' : null);
-  if (error) return { error };
-  return { profile: { ...p, username: normalizeUsername(p.username), displayName: p.displayName.trim(), bio: p.bio.trim() } };
-}
+import type { Backend } from './types';
 
 const KEY = 'ffg:db:v1';
 
@@ -41,99 +29,24 @@ async function write(db: GameDb): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(db));
 }
 
+/** Lê, aplica a operação e grava só se não houve erro. */
+async function run<R extends { db: GameDb; error?: unknown }>(fn: (db: GameDb) => R): Promise<R> {
+  const out = fn(await read());
+  if (!out.error) await write(out.db);
+  return out;
+}
+
 export const localBackend: Backend = {
   load: read,
-
-  async completeOnboarding(input, avatar) {
-    let db = await read();
-    const { profile, error } = checkProfile(input);
-    if (!profile) return { db, error };
-    // Garante as peças iniciais (estados antigos podem não ter todas).
-    const at = new Date().toISOString();
-    const missing = ITEMS.filter((i) => i.unlock.type === 'inicial' && !db.inventory.some((u) => u.itemId === i.id));
-    db = { ...db, inventory: [...db.inventory, ...missing.map((i) => ({ itemId: i.id, acquisition: 'inicial' as const, acquiredAt: at }))] };
-    const avatarError = validateAppearance(db, avatar);
-    if (avatarError) return { db, error: 'Há uma peça que não serve neste modelo-base.' };
-    const next: GameDb = { ...db, avatar, profile: { ...db.profile, ...profile, onboardedAt: db.profile.onboardedAt ?? at } };
-    await write(next);
-    return { db: next };
-  },
-
-  async updateProfile(input) {
-    const db = await read();
-    const { profile, error } = checkProfile(input);
-    if (!profile) return { db, error };
-    const next: GameDb = { ...db, profile: { ...db.profile, ...profile } };
-    await write(next);
-    return { db: next };
-  },
-
-  async saveAvatar(a) {
-    const db = await read();
-    const error = validateAppearance(db, a);
-    if (error) return { db, error };
-    const next = { ...db, avatar: a };
-    await write(next);
-    return { db: next };
-  },
-
-  async submitActivity(input) {
-    const out = processActivity(await read(), input);
-    await write(out.db);
-    return out;
-  },
-
-  async buyItem(itemId) {
-    const out = purchaseItem(await read(), itemId);
-    if (!out.error) await write(out.db);
-    return out;
-  },
-
-  async claimDailyGift() {
-    const out = claimDailyGift(await read());
-    if (!out.error) await write(out.db);
-    return out;
-  },
-
-  async toggleLike(postId) {
-    const db = await read();
-    const liked = db.likedPostIds.includes(postId);
-    const next: GameDb = {
-      ...db,
-      likedPostIds: liked ? db.likedPostIds.filter((id) => id !== postId) : [...db.likedPostIds, postId],
-      posts: db.posts.map((p) => (p.id === postId ? { ...p, likes: p.likes + (liked ? -1 : 1) } : p)),
-    };
-    await write(next);
-    return next;
-  },
-
-  async publishLook(text) {
-    const db = await read();
-    const look = lookFromAppearance(db.avatar);
-    const next: GameDb = {
-      ...db,
-      posts: [
-        {
-          id: uid(), author: db.profile.username, authorLevel: levelFromXp(balance(db.ledger, 'xp')).level,
-          createdAt: new Date().toISOString(), text, tag: 'Look do dia',
-          look: { base: db.avatar.baseId, jacket: look.jacket, pants: look.pants, shoe: look.shoe, accent: look.accent, hair: db.avatar.hair, accessory: look.accessory },
-          likes: 0, comments: 0,
-        },
-        ...db.posts,
-      ],
-    };
-    await write(next);
-    return next;
-  },
-
-  async setWeeklyGoal(goal) {
-    const db = await read();
-    if (!isValidGoal(goal)) return { db, error: 'Meta inválida.' };
-    const next: GameDb = { ...db, weeklyGoal: goal };
-    await write(next);
-    return { db: next };
-  },
-
+  completeOnboarding: (input, avatar) => run((db) => ops.completeOnboarding(db, input, avatar)),
+  updateProfile: (input) => run((db) => ops.updateProfile(db, input)),
+  saveAvatar: (a) => run((db) => ops.saveAvatar(db, a)),
+  submitActivity: (input) => run((db) => ops.submitActivity(db, input)),
+  buyItem: (itemId) => run((db) => ops.buyItem(db, itemId)),
+  claimDailyGift: () => run((db) => ops.claimDailyGift(db)),
+  toggleLike: async (postId) => (await run((db) => ops.toggleLike(db, postId))).db,
+  publishLook: async (text) => (await run((db) => ops.publishLook(db, text))).db,
+  setWeeklyGoal: (goal) => run((db) => ops.setWeeklyGoal(db, goal)),
   async reset() {
     const db = createInitialDb();
     await write(db);

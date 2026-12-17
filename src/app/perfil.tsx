@@ -10,6 +10,8 @@ import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
 import { COLLECTIONS, ITEMS } from '@/modules/catalog/data';
 import { ativarLembrete, desativarLembrete, lembreteDisponivel, useLembrete } from '@/modules/habits/lembrete';
 import { HORAS_LEMBRETE } from '@/modules/habits/lembreteTexto';
+import { usandoNuvem } from '@/services/backend';
+import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
 import { formatKm } from '@/utils/dates';
@@ -185,6 +187,7 @@ export default function Perfil() {
           </Card>
         </>
       )}
+      {usandoNuvem && <ContaCard />}
     </Screen>
   );
 }
@@ -212,3 +215,23 @@ const st = StyleSheet.create({
   achievementText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.ink },
   look: { width: 100, height: 140, borderRadius: 18, backgroundColor: colors.peachSoft, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
 });
+
+function ContaCard() {
+  const email = useAuth((s) => s.session?.user.email ?? '');
+  const sair = useAuth((s) => s.sair);
+  return (
+    <>
+      <H2>Conta</H2>
+      <Card style={{ gap: 10 }}>
+        <View>
+          <Body muted style={{ fontSize: 12 }}>Conectado como</Body>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}>{email}</Text>
+        </View>
+        <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+          Seu progresso fica salvo na nuvem: entre com o mesmo e-mail em outro celular e continue de onde parou.
+        </Body>
+        <Button variant="light" label="Sair da conta" onPress={() => void sair()} />
+      </Card>
+    </>
+  );
+}

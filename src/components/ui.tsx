@@ -148,6 +148,9 @@ export function Field({
   maxLength,
   autoCapitalize = 'sentences',
   prefix,
+  secure,
+  keyboardType,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -158,6 +161,10 @@ export function Field({
   maxLength?: number;
   autoCapitalize?: 'none' | 'sentences' | 'words';
   prefix?: string;
+  /** Campo de senha (texto oculto). */
+  secure?: boolean;
+  keyboardType?: 'default' | 'email-address';
+  autoComplete?: 'email' | 'password' | 'new-password' | 'off';
 }) {
   return (
     <View style={{ gap: 6 }}>
@@ -173,6 +180,9 @@ export function Field({
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
+          secureTextEntry={secure}
+          keyboardType={keyboardType}
+          autoComplete={autoComplete}
           style={s.fieldInput}
         />
       </View>

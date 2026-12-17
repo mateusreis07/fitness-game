@@ -7,8 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import '@/modules/activities/gps/tracker';
 import { aoTocarLembrete, carregarLembrete, reagendarLembretes, useLembrete } from '@/modules/habits/lembrete';
+import { Text, View } from 'react-native';
+import { Body, Button } from '@/components/ui';
+import { usandoNuvem } from '@/services/backend';
+import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -25,14 +29,32 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
   });
-  const ready = useGame((s) => s.db !== null);
+  const temDb = useGame((s) => s.db !== null);
+  const erroCarga = useGame((s) => s.erroCarga);
   const init = useGame((s) => s.init);
+  const limpar = useGame((s) => s.limpar);
+  const iniciarAuth = useAuth((s) => s.init);
+  const authPronto = useAuth((s) => s.carregado);
+  const userId = useAuth((s) => s.session?.user.id ?? null);
+  const sair = useAuth((s) => s.sair);
+  // Sem Supabase configurado não há conta: o jogo roda direto no aparelho.
+  const logado = !usandoNuvem || userId !== null;
+
+  useEffect(() => iniciarAuth(), [iniciarAuth]);
 
   useEffect(() => {
-    init();
     void carregarLembrete();
     return aoTocarLembrete((url) => router.push(url as '/atividades'));
-  }, [init]);
+  }, []);
+
+  // Carrega o jogo de quem entrou; ao sair (ou trocar de conta), esquece o estado anterior.
+  useEffect(() => {
+    if (!authPronto) return;
+    limpar();
+    if (logado) void init();
+  }, [authPronto, logado, userId, init, limpar]);
+
+  const ready = authPronto && (!logado || temDb || erroCarga !== null);
 
   // Reagenda o lembrete da ofensiva sempre que as atividades ou a preferência mudam.
   const activities = useGame((s) => s.db?.activities);
@@ -51,17 +73,33 @@ export default function RootLayout() {
 
   if (!fontsLoaded || !ready) return null;
 
+  if (logado && !temDb && erroCarga) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.ground, padding: 24, justifyContent: 'center', gap: 14 }}>
+        <Text style={{ fontFamily: fonts.display, fontSize: 24, color: colors.ink }}>Não deu para abrir seu jogo</Text>
+        <Body muted>{erroCarga} Verifique a internet e tente de novo.</Body>
+        <Button label="Tentar de novo" onPress={() => void init()} />
+        <Button variant="light" label="Sair da conta" onPress={() => void sair()} />
+      </View>
+    );
+  }
+
   return (
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.ground } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="perfil" options={{ headerShown: false }} />
-        <Stack.Screen name="resultado" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="studio" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="estatisticas" options={{ headerShown: false }} />
-        <Stack.Screen name="atividade/[id]" options={{ headerShown: false }} />
+        <Stack.Protected guard={logado && temDb}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="perfil" options={{ headerShown: false }} />
+          <Stack.Screen name="resultado" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="studio" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="estatisticas" options={{ headerShown: false }} />
+          <Stack.Screen name="atividade/[id]" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!logado}>
+          <Stack.Screen name="entrar" options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
     </>
   );

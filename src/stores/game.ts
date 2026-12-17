@@ -8,7 +8,11 @@ import type { ActivityInput, AvatarAppearance, GameDb, Item, Mission, WeeklyGoal
 interface GameState {
   db: GameDb | null;
   lastResult: ActivityResult | null;
+  /** Falha ao carregar (ex.: primeira abertura sem internet). */
+  erroCarga: string | null;
   init(): Promise<void>;
+  /** Esquece o estado carregado (ao sair da conta). */
+  limpar(): void;
   completeOnboarding(profile: ProfileInput, avatar: AvatarAppearance): Promise<string | undefined>;
   updateProfile(profile: ProfileInput): Promise<string | undefined>;
   saveAvatar(a: AvatarAppearance): Promise<EquipError | undefined>;
@@ -25,8 +29,17 @@ interface GameState {
 export const useGame = create<GameState>((set) => ({
   db: null,
   lastResult: null,
+  erroCarga: null,
   async init() {
-    set({ db: await backend.load() });
+    set({ erroCarga: null });
+    try {
+      set({ db: await backend.load() });
+    } catch (e) {
+      set({ erroCarga: e instanceof Error ? e.message : 'Não foi possível carregar.' });
+    }
+  },
+  limpar() {
+    set({ db: null, lastResult: null, erroCarga: null });
   },
   async completeOnboarding(profile, avatar) {
     const { db, error } = await backend.completeOnboarding(profile, avatar);

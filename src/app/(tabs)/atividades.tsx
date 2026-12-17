@@ -2,7 +2,7 @@
 // tela bloqueada; o modo simulado continua disponível para testes (e é o único no navegador).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Body, Button, Card, H1, H2, Icon, Row, Screen, Segmented } from '@/components/ui';
 import { useDb } from '@/hooks/useDerived';
@@ -91,8 +91,15 @@ export default function Atividades() {
 
   async function send(input: ActivityInput) {
     setLastInput(input);
-    await submit(input);
-    router.push('/resultado');
+    try {
+      await submit(input);
+      router.push('/resultado');
+    } catch (e) {
+      // Sem internet a atividade fica na fila (ver backend/supabase.ts); outros erros só avisam.
+      const msg = e instanceof Error ? e.message : 'Não foi possível enviar a atividade.';
+      if (Platform.OS === 'web') window.alert(msg);
+      else Alert.alert('Atividade', msg);
+    }
   }
 
   async function finish() {

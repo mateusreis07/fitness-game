@@ -62,7 +62,6 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 ## Supabase (ver docs/SUPABASE.md)
 
-- [ ] **Celular com a nuvem:** login no APK de desenvolvimento (cabo) e, depois, APK sem cabo novo (o `.env` entra no build).
 - [ ] **Fila sem internet:** terminar uma atividade em modo avião e ver ela ser enviada ao voltar a conexão.
 - [ ] **Outro aparelho:** entrar com a mesma conta e ver o mesmo progresso.
 - [ ] Site URL / página de confirmação de e-mail (hoje o link confirma, mas abre localhost:3000 com erro).
@@ -96,6 +95,8 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 ## Já verificado
 
+- [x] 17/12/2026: login na nuvem no celular pelo cabo (app de desenvolvimento): mesma conta e mesma caminhada do navegador.
+- [x] 17/12/2026: APK sem cabo com a nuvem (build d3c37956) instalado; login com a mesma conta funcionou.
 - [x] 17/12/2026: Supabase no navegador com conta real: cadastro + confirmação de e-mail, login, onboarding, presente
       do dia (+25), caminhada simulada (aprovada, 3 missões, nível 2, Boné Bala), compra na loja do dia; no banco:
       148 moedas = 150 + 25 + 58 + 35 − 120, 9 peças, 3 resgates, tudo gravado pelo servidor (versão 5); recarregar

@@ -69,6 +69,22 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Barra de abas com navegação por gestos e no APK sem cabo (quando gerar um novo).
 - [ ] Ver o aviso de verdade no horário escolhido, com o app fechado (e no APK sem cabo, quando gerar um novo).
 
+## Social (seguir, stories, comentários)
+
+- [x] 17/12/2026, navegador com conta real: Pessoas (sugestões e busca) → seguir kai.run e bia.walks; stories com as
+      novidades de 24 h (anel colorido = não visto), passa sozinho a cada 5 s e segue para a próxima pessoa; comentar
+      e apagar comentário (contagem atualiza); curtir/descurtir (fica salvo); menu "···" (ver perfil, seguir/deixar de
+      seguir, denunciar, bloquear; no post próprio: apagar); perfil de outra pessoa com seguidores/seguindo e posts.
+      Celular pelo cabo: aba Social com stories e rostos ok.
+- [ ] Testar no celular: publicar look pela tela nova, denunciar, bloquear e desbloquear, perfil privado com uma
+      2ª conta (só quem segue vê os posts).
+- [ ] Contas de exemplo (kai.run, bia.walks, theo, mari.k, jo.pace): os stories delas somem 24 h depois de criadas.
+      Para renovar: `npm run social:exemplos`. Para remover antes de abrir o app: `npm run social:exemplos -- --remover`.
+- [ ] Ainda não existe: lista de bloqueados para desbloquear (hoje um perfil bloqueado some de tudo), pedido para
+      seguir perfil privado (hoje seguir é imediato), aviso de curtida/comentário/novo seguidor, story automático ao
+      terminar atividade (hoje só posts), paginação do feed (40 mais recentes) e painel para analisar denúncias
+      (por enquanto, tabela `reports` no painel do Supabase).
+
 ## Supabase (ver docs/SUPABASE.md)
 
 - [ ] **Fila sem internet:** terminar uma atividade em modo avião e ver ela ser enviada ao voltar a conexão.

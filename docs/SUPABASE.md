@@ -47,7 +47,7 @@ A CLI do Supabase está no projeto (`npx supabase`). Login feito uma vez com `np
 | O quê | Comando |
 |---|---|
 | Nova tabela/coluna | criar `supabase/migrations/AAAAMMDDHHMMSS_nome.sql` e rodar `npm run banco:migrar` |
-| Mudou regra do jogo (src/) ou a função | `npm run servidor:deploy` |
+| Mudou regra do jogo (src/) ou as funções | `npm run servidor:deploy` (publica `game` e `social`) |
 
 - **Rede da empresa:** a conexão direta com o Postgres (porta 5432/6543) é bloqueada, então
   `supabase db push` trava em "Initialising login role". O `npm run banco:migrar`
@@ -65,7 +65,19 @@ A CLI do Supabase está no projeto (`npx supabase`). Login feito uma vez com `np
 | `ledger` | lançamentos de XP e moedas (saldo = soma) |
 | `activities` | resumo das atividades (sem trajeto) |
 | `reward_claims` | missões, ofensiva, meta e conjuntos já resgatados |
-| `posts`, `post_likes`, view `feed` | social |
+| `posts`, `post_likes`, view `feed` | posts (look, conquista, texto) e curtidas; `feed` traz as contagens |
+| `follows`, `blocks`, `comments`, `reports` | seguir, bloqueios (valem nos dois sentidos), comentários e denúncias |
+| views `perfis`, `comentarios` | perfil público (sem e-mail; bio só para quem pode ver) e comentários com autor |
+
+### Social
+
+- Leitura direto do banco; escrita pela Edge Function **`social`** (`supabase/functions/social/index.ts`): seguir,
+  curtir, comentar (até 20 a cada 10 min), apagar comentário (autor ou dono do post), apagar post, denunciar e
+  bloquear (desfaz o seguir dos dois lados). Publicar look continua na função `game`.
+- Quem vê: post de perfil público, qualquer pessoa logada; de perfil privado, só quem segue. Bloqueio esconde
+  posts, comentários e o perfil nos dois sentidos (`pode_ver`, `bloqueado_comigo`).
+- Contas de exemplo (`profiles.exemplo = true`, sem senha): `npm run social:exemplos` cria/renova;
+  `npm run social:exemplos -- --remover` apaga.
 
 ## Confirmação de e-mail
 

@@ -96,6 +96,11 @@ export default function RootLayout() {
           <Stack.Screen name="studio" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="estatisticas" options={{ headerShown: false }} />
           <Stack.Screen name="atividade/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="u/[username]" options={{ headerShown: false }} />
+          <Stack.Screen name="novidades/[username]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="pessoas" options={{ headerShown: false }} />
+          <Stack.Screen name="publicar" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!logado}>
           <Stack.Screen name="entrar" options={{ headerShown: false }} />

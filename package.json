@@ -57,8 +57,9 @@
     "arte": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/arte/preparar.ps1",
     "arte:exemplo": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/arte/preparar.ps1 -Exemplo",
     "servidor:build": "node tools/servidor/build.mjs",
-    "servidor:deploy": "node tools/servidor/build.mjs && supabase functions deploy game --use-api --no-verify-jwt --yes",
-    "banco:migrar": "node tools/servidor/migrar.mjs"
+    "servidor:deploy": "node tools/servidor/build.mjs && supabase functions deploy game social --use-api --no-verify-jwt --yes",
+    "banco:migrar": "node tools/servidor/migrar.mjs",
+    "social:exemplos": "node tools/servidor/exemplos.mjs"
   },
   "private": true
 }

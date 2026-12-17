@@ -1,112 +1,145 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Body, Button, Card, H1, Icon, Row, Screen } from '@/components/ui';
+// Social: stories (novidades das últimas 24 h de quem você segue), feed "Seguindo" e "Descobrir",
+// publicar look e encontrar pessoas.
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Body, Button, Card, H1, Row, Screen, Segmented } from '@/components/ui';
+import { PostCard } from '@/modules/social/PostCard';
+import { Rosto } from '@/modules/social/Rosto';
+import { usandoNuvem } from '@/services/backend';
 import { useDb } from '@/hooks/useDerived';
-import { Personagem } from '@/modules/avatar/Personagem';
-import { useGame } from '@/stores/game';
-import { colors, fonts, radius } from '@/theme';
-import { relativeTime } from '@/utils/dates';
-
-const FOLLOWING = [
-  { name: 'kai.run', color: '#8FE3CF', fresh: true },
-  { name: 'bia.walks', color: '#FFB38A', fresh: true },
-  { name: 'theo', color: '#9CC9FF', fresh: false },
-  { name: 'mari.k', color: '#FFD25E', fresh: false },
-  { name: 'jo.pace', color: '#C9B8F5', fresh: false },
-];
-
-const AVATAR_COLORS = ['#FFB38A', '#8FE3CF', '#9CC9FF', '#FFD25E', '#C9B8F5'];
-const colorFor = (name: string) => AVATAR_COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
+import { useAuth } from '@/stores/auth';
+import { useSocial } from '@/stores/social';
+import { colors, fonts } from '@/theme';
+import type { AvatarAppearance } from '@/types';
 
 export default function Social() {
+  if (!usandoNuvem) {
+    return (
+      <Screen>
+        <H1>Social</H1>
+        <Card>
+          <Body>O Social precisa da conta na nuvem (seguir, curtir e comentar com outras pessoas).</Body>
+        </Card>
+      </Screen>
+    );
+  }
+  return <SocialNuvem />;
+}
+
+function SocialNuvem() {
+  const eu = useAuth((s) => s.session?.user.id);
   const db = useDb();
-  const toggleLike = useGame((s) => s.toggleLike);
-  const publishLook = useGame((s) => s.publishLook);
+  const { modo, feed, novidades, vistos, carregando, erro, setModo, carregar } = useSocial();
+  const lista = feed[modo];
+
+  useFocusEffect(
+    useCallback(() => {
+      void useSocial.getState().carregar();
+    }, []),
+  );
+
+  const minhas = novidades.find((n) => n.perfil.userId === eu);
+  const outras = novidades.filter((n) => n.perfil.userId !== eu);
 
   return (
-    <Screen>
+    <Screen refreshing={carregando && lista.length > 0} onRefresh={() => void carregar()}>
       <Row style={{ justifyContent: 'space-between' }}>
         <H1>Social</H1>
-        <Button small label="Abrir Studio" onPress={() => router.push('/studio')} />
+        <Row gap={8}>
+          <Button small variant="light" label="Pessoas" onPress={() => router.push('/pessoas')} />
+          <Button small label="Studio" onPress={() => router.push('/studio')} />
+        </Row>
       </Row>
 
-      <Row gap={12} style={{ alignItems: 'flex-start' }}>
-        {FOLLOWING.map((f) => (
-          <View key={f.name} style={{ alignItems: 'center', gap: 4 }}>
-            <View style={[st.story, { backgroundColor: f.color, borderColor: f.fresh ? colors.primary : colors.line }]} />
-            <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: colors.ink }}>{f.name}</Text>
-          </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 28 }} style={{ marginHorizontal: -20, paddingHorizontal: 20, flexGrow: 0 }}>
+        <Bolha
+          nome="Você"
+          avatar={db.avatar}
+          anel={minhas ? (minhas.posts.every((p) => vistos.includes(p.id)) ? 'visto' : 'novo') : 'nenhum'}
+          extra={!minhas}
+          onPress={() => (minhas ? router.push({ pathname: '/novidades/[username]', params: { username: minhas.perfil.username } }) : router.push('/publicar'))}
+        />
+        {outras.map((n) => (
+          <Bolha
+            key={n.perfil.userId}
+            nome={n.perfil.username}
+            avatar={n.perfil.avatar}
+            anel={n.posts.every((p) => vistos.includes(p.id)) ? 'visto' : 'novo'}
+            onPress={() => router.push({ pathname: '/novidades/[username]', params: { username: n.perfil.username } })}
+          />
         ))}
-      </Row>
+        {outras.length === 0 && (
+          <Pressable style={{ alignItems: 'center', gap: 4, width: 72 }} onPress={() => router.push('/pessoas')} accessibilityRole="button" accessibilityLabel="Encontrar pessoas para seguir">
+            <View style={[st.anel, { borderColor: colors.line, borderStyle: 'dashed' }]}>
+              <Text style={{ fontSize: 22, color: colors.muted }}>+</Text>
+            </View>
+            <Text style={st.nome} numberOfLines={1}>Seguir</Text>
+          </Pressable>
+        )}
+      </ScrollView>
 
-      <Button variant="light" label="Publicar meu look" onPress={() => publishLook('Meu look de hoje.')} />
+      <Segmented
+        options={[
+          { value: 'seguindo', label: 'Seguindo' },
+          { value: 'descobrir', label: 'Descobrir' },
+        ]}
+        value={modo}
+        onChange={setModo}
+      />
 
-      {db.posts.map((p) => {
-        const liked = db.likedPostIds.includes(p.id);
-        const mine = p.author === db.profile.username;
-        return (
-          <Card key={p.id} style={{ borderRadius: radius.lg, padding: 12, gap: 10 }}>
-            <Row gap={10}>
-              <View style={[st.author, { backgroundColor: mine ? colors.lilac : colorFor(p.author) }]} />
-              <View style={{ flex: 1 }}>
-                <Text style={st.strong}>{mine ? 'Você' : p.author}</Text>
-                <Body muted style={{ fontSize: 12, lineHeight: 16 }}>Nível {p.authorLevel} · {relativeTime(p.createdAt)}</Body>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Mais opções: denunciar ou bloquear" style={st.more}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>···</Text>
-              </Pressable>
-            </Row>
-            {p.look ? (
-              <View style={st.lookBox}>
-                <View style={st.lookBlob} />
-                <View style={{ position: 'absolute', bottom: 12, alignSelf: 'center' }}>
-                  <Personagem size={226} base={p.look.base} jacket={p.look.jacket} pants={p.look.pants} shoe={p.look.shoe} accent={p.look.accent} hair={p.look.hair} accessory={p.look.accessory} />
-                </View>
-                {p.tag && (
-                  <View style={st.tag}>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 11, color: '#FFFFFF' }}>{p.tag}</Text>
-                  </View>
-                )}
-              </View>
-            ) : (
-              p.tag && (
-                <View style={st.achievement}>
-                  <Text style={{ fontFamily: fonts.display, fontSize: 15, color: colors.success }}>{p.tag}</Text>
-                </View>
-              )
-            )}
-            <Body>{p.text}</Body>
-            <Row gap={4}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: liked }}
-                accessibilityLabel={liked ? 'Descurtir' : 'Curtir'}
-                onPress={() => toggleLike(p.id)}
-                style={[st.action, liked && { backgroundColor: colors.dangerSoft }]}>
-                <Icon name="heart" size={18} color={colors.heart} fill={liked ? colors.heart : 'none'} />
-                <Text style={st.actionText}>{p.likes}</Text>
-              </Pressable>
-              <View style={st.action}>
-                <Icon name="comment" size={18} />
-                <Text style={st.actionText}>{p.comments}</Text>
-              </View>
-            </Row>
-          </Card>
-        );
-      })}
+      <Button variant="light" label="Publicar meu look" onPress={() => router.push('/publicar')} />
+
+      {erro && (
+        <Card style={{ gap: 8 }}>
+          <Body style={{ color: colors.danger }}>{erro}</Body>
+          <Button small variant="light" label="Tentar de novo" onPress={() => void carregar()} />
+        </Card>
+      )}
+
+      {!erro && lista.length === 0 && !carregando && (
+        <Card style={{ gap: 10, alignItems: 'center' }}>
+          <Body muted style={{ textAlign: 'center' }}>
+            {modo === 'seguindo' ? 'Você ainda não segue ninguém. Encontre pessoas para ver os looks e conquistas delas aqui.' : 'Ainda não há posts por aqui.'}
+          </Body>
+          {modo === 'seguindo' && <Button small label="Encontrar pessoas" onPress={() => router.push('/pessoas')} />}
+        </Card>
+      )}
+      {lista.length === 0 && carregando && <Body muted style={{ textAlign: 'center' }}>Carregando…</Body>}
+
+      {lista.map((p) => (
+        <PostCard key={p.id} post={p} souEu={p.userId === eu} />
+      ))}
     </Screen>
   );
 }
 
+function Bolha({ nome, avatar, anel, extra, onPress }: { nome: string; avatar?: AvatarAppearance; anel: 'novo' | 'visto' | 'nenhum'; extra?: boolean; onPress: () => void }) {
+  const cor = anel === 'novo' ? colors.primary : anel === 'visto' ? colors.line : 'transparent';
+  return (
+    <Pressable
+      style={{ alignItems: 'center', gap: 4, width: 72 }}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={anel === 'nenhum' ? 'Publicar meu look' : `Novidades de ${nome}`}>
+      <View style={[st.anel, { borderColor: cor }]}>
+        <Rosto avatar={avatar} tamanho={56} />
+        {extra && (
+          <View style={st.mais}>
+            <Text style={{ color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 14, lineHeight: 16 }}>+</Text>
+          </View>
+        )}
+      </View>
+      <Text style={st.nome} numberOfLines={1}>{nome}</Text>
+    </Pressable>
+  );
+}
+
 const st = StyleSheet.create({
-  story: { width: 56, height: 56, borderRadius: 28, borderWidth: 3 },
-  author: { width: 36, height: 36, borderRadius: 18 },
-  strong: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
-  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  lookBox: { height: 250, borderRadius: 22, backgroundColor: colors.peachSoft, overflow: 'hidden' },
-  lookBlob: { position: 'absolute', left: -30, top: -30, width: 130, height: 130, borderRadius: 65, backgroundColor: colors.pink },
-  tag: { position: 'absolute', left: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.ink, borderRadius: radius.pill },
-  achievement: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.successSoft },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.pill },
-  actionText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
+  anel: { width: 66, height: 66, borderRadius: 33, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  nome: { fontFamily: fonts.regular, fontSize: 11, color: colors.ink, maxWidth: 72 },
+  mais: {
+    position: 'absolute', right: -3, bottom: -3, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary,
+    borderWidth: 2, borderColor: colors.ground, alignItems: 'center', justifyContent: 'center',
+  },
 });

@@ -1,12 +1,12 @@
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useContext, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors, fonts, radius, rarityStyle } from '@/theme';
 import type { Rarity } from '@/types';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, refreshing, onRefresh }: { children: ReactNode; scroll?: boolean; refreshing?: boolean; onRefresh?: () => void }) {
   // Nas abas, a barra de abas já fica acima da navegação do Android; nas outras telas (perfil,
   // resultado, entrar…) o fim do conteúdo precisa de folga para não ficar atrás dela.
   const dentroDasAbas = useContext(BottomTabBarHeightContext) !== undefined;
@@ -15,7 +15,11 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ground }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[s.screen, folga > 0 && { paddingBottom: (s.screen.paddingBottom ?? 0) + folga }]} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[s.screen, folga > 0 && { paddingBottom: (s.screen.paddingBottom ?? 0) + folga }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}>
           {children}
         </ScrollView>
       ) : (

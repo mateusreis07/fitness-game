@@ -37,6 +37,10 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] **Lembrete da ofensiva:** confirmar que o aviso chega na hora escolhida com o app fechado (MIUI costuma
       segurar alarmes de apps em economia de bateria) e que tocar nele abre a tela de Atividades.
 - [ ] **Mapa na caminhada real:** blocos do OpenStreetMap carregando com 4G, trajeto alinhado às ruas.
+- [ ] **Detalhe da atividade com trajeto salvo:** depois de uma caminhada com GPS, abrir a atividade no histórico e
+      ver o mapa do percurso (o trajeto fica só no celular, chave `ffg:trajetos:v1`, até 100 atividades).
+      Atividades feitas antes desta versão não têm trajeto guardado.
+- [ ] **Estatísticas no celular:** conferir a tela no aparelho (gráfico, toques nos recordes, "Ver todas").
 - [ ] **Celular com Expo Go:** passo a passo em docs/TESTE-CELULAR.md (Wi-Fi, cabo USB ou túnel). Conferir toque, fontes,
       teclado no cadastro, desempenho do personagem 3D e rolagem.
 - [ ] **iPhone:** só via EAS (não há Mac). Confirmar conta Expo.
@@ -68,10 +72,16 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       trocar por um provedor com chave (MapTiler, Stadia, etc.) em `src/modules/activities/MapaTrajeto.tsx`.
       O pedido dos blocos revela ao provedor a região aproximada do trajeto (como qualquer mapa).
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
+- [ ] Recordes: ritmo só conta a partir de 1 km e atividades simuladas entram nos recordes (são de teste).
+      Avaliar se recordes devem valer só para GPS quando o modo simulado sair do app.
 - [ ] Ofensiva: hoje basta 1 atividade aprovada por dia e não há "congelamento" para dia de descanso.
       Prêmios de ofensiva (3/7/14/30 dias) e bônus da meta semanal são palpites (`src/modules/habits/habits.ts`).
 
 ## Já verificado
+
+- [x] 16/12/2026: estatísticas e recordes: cálculo testado com datas (16/16: semana, mês, comparação com o mesmo
+      trecho do período anterior, filtro por modalidade, recordes separados, rejeitadas fora, virada de mês);
+      no navegador, tela de estatísticas, detalhe com mapa, cartão "Novo recorde pessoal" no resultado.
 
 - [x] 16/12/2026: ofensiva e meta semanal: cálculo testado com datas (sequência, dia perdido, virada de mês, recorde,
       prêmio pago uma vez só); no navegador, 3 dias seguidos geraram "Ofensiva de 3 dias" + "Meta da semana";

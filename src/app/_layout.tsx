@@ -60,6 +60,8 @@ export default function RootLayout() {
         <Stack.Screen name="perfil" options={{ headerShown: false }} />
         <Stack.Screen name="resultado" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="studio" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="estatisticas" options={{ headerShown: false }} />
+        <Stack.Screen name="atividade/[id]" options={{ headerShown: false }} />
       </Stack>
     </>
   );

@@ -1,16 +1,27 @@
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, H1, Row, Screen } from '@/components/ui';
 import { useHabits } from '@/hooks/useDerived';
 import { Peca } from '@/modules/avatar/Peca';
+import { abrirAtividade } from '@/modules/stats/LinhaAtividade';
+import { NOME_RECORDE, novosRecordes, type TipoRecorde } from '@/modules/stats/stats';
 import { useGame } from '@/stores/game';
 import { colors, fonts, rarityStyle } from '@/theme';
-import { formatKm } from '@/utils/dates';
+import { formatDuration, formatKm, formatPace } from '@/utils/dates';
+
+const valorDe = (t: TipoRecorde, v: number) =>
+  t === 'distancia' ? `${formatKm(v)} km` : t === 'duracao' ? formatDuration(v) : `${formatPace(1000, v)} /km`;
 
 export default function Resultado() {
   const r = useGame((s) => s.lastResult);
   const { ofensiva: of } = useHabits();
+  const activities = useGame((s) => s.db?.activities);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const recordes = useMemo(
+    () => (r && !r.duplicate && activities ? novosRecordes(activities.find((x) => x.id === r.activity.id) ?? r.activity, activities) : []),
+    [r, activities],
+  );
 
   if (!r) {
     return (
@@ -69,6 +80,16 @@ export default function Resultado() {
               {formatKm(r.cappedKm * 1000)} km passaram do limite diário de recompensa. Contam para as missões; descanse e volte amanhã.
             </Body>
           )}
+          {recordes.length > 0 && (
+            <Card style={{ backgroundColor: colors.butter, gap: 4 }}>
+              <Text style={st.strong}>🏆 {recordes.length === 1 ? 'Novo recorde pessoal!' : 'Novos recordes pessoais!'}</Text>
+              {recordes.map((x) => (
+                <Body key={x.tipo} style={{ fontSize: 13, lineHeight: 18 }}>
+                  {NOME_RECORDE[x.tipo]}: {valorDe(x.tipo, x.valor)} (antes {valorDe(x.tipo, x.anterior)})
+                </Body>
+              ))}
+            </Card>
+          )}
           {of.atual > 0 && (
             <Card style={{ backgroundColor: colors.peachSoft }}>
               <Text style={st.strong}>
@@ -108,6 +129,7 @@ export default function Resultado() {
 
       <Button label={r.unlockedItems.length ? 'Ver no avatar' : 'Continuar'} onPress={() => (r.unlockedItems.length ? router.replace('/avatar') : close())} />
       {approved && <Button variant="light" label="Criar card no Studio" onPress={() => router.replace('/studio')} />}
+      {!r.duplicate && <Button variant="light" label="Ver detalhes da atividade" onPress={() => { router.back(); abrirAtividade(a.id); }} />}
     </Screen>
   );
 }

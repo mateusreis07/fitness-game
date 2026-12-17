@@ -4,16 +4,19 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Badge, Body, Button, Card, H1, H2, Icon, Row, Screen, Segmented } from '@/components/ui';
+import { Body, Button, Card, H1, H2, Icon, Row, Screen, Segmented } from '@/components/ui';
 import { useDb } from '@/hooks/useDerived';
 import { elapsedS, useGps } from '@/modules/activities/gps/store';
 import { trackSummary } from '@/modules/activities/gps/track';
 import { gpsAvailable, pauseGps, requestGpsPermission, resumeGps, startGps, stopGps, type GpsPermission } from '@/modules/activities/gps/tracker';
 import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
+import { apagarTrajetos, salvarTrajeto } from '@/modules/activities/trajetos';
+import { LinhaAtividade } from '@/modules/stats/LinhaAtividade';
+import { resumo } from '@/modules/stats/stats';
 import { useGame } from '@/stores/game';
 import { colors, fonts, radius } from '@/theme';
 import type { ActivityInput, ActivityType } from '@/types';
-import { formatDuration, formatKm, formatPace, relativeTime } from '@/utils/dates';
+import { formatDuration, formatKm, formatPace } from '@/utils/dates';
 import { uid } from '@/utils/id';
 
 const SPEED_KMH: Record<ActivityType, number> = { caminhada: 5.2, corrida: 9.5 };
@@ -98,8 +101,11 @@ export default function Atividades() {
       if (gps.status === 'parado') return;
       const tipoAtividade = gps.type;
       const r = await stopGps();
+      const clientId = r.clientId ?? uid();
+      // O trajeto fica só no aparelho (para o mapa no detalhe); o servidor recebe apenas o resumo.
+      await salvarTrajeto(clientId, r.track.route).catch(() => undefined);
       input = {
-        clientId: r.clientId ?? uid(),
+        clientId,
         type: tipoAtividade,
         distanceM: Math.round(r.track.distanceM),
         durationS: r.durationS,
@@ -141,6 +147,7 @@ export default function Atividades() {
   const progress = Math.min(1, shownDistance / 3000);
   const pontosMapa = usandoGps ? (gps.track.route.length ? gps.track.route : gps.track.last ? [gps.track.last] : []) : [];
   const sinal = gps.track.lastAcc;
+  const semanaAtual = resumo(db.activities, 'semana');
   const chipGps = !usandoGps
     ? 'GPS simulado'
     : gps.status === 'parado'
@@ -238,30 +245,37 @@ export default function Atividades() {
         <Row style={{ flexWrap: 'wrap' }}>
           <Button small variant="light" style={st.outline} label="Simular atividade suspeita" onPress={suspicious} />
           <Button small variant="light" style={st.outline} label="Reenviar a última" disabled={!lastInput} onPress={() => lastInput && send(lastInput)} />
-          <Button small variant="light" style={st.outline} label="Zerar dados de teste" onPress={() => { setLastInput(null); reset(); }} />
+          <Button small variant="light" style={st.outline} label="Zerar dados de teste" onPress={() => { setLastInput(null); void apagarTrajetos(); reset(); }} />
         </Row>
       </Card>
 
-      <H2>Histórico</H2>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Estatísticas e recordes. Nesta semana: ${formatKm(semanaAtual.atual.metros)} km`}
+        onPress={() => router.push('/estatisticas')}
+        style={({ pressed }) => [st.statsCard, pressed && { opacity: 0.85 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.strong}>Estatísticas e recordes</Text>
+          <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+            Nesta semana: {formatKm(semanaAtual.atual.metros)} km em {semanaAtual.atual.atividades}{' '}
+            {semanaAtual.atual.atividades === 1 ? 'atividade' : 'atividades'}
+          </Body>
+        </View>
+        <Icon name="chevron" size={20} />
+      </Pressable>
+
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <H2>Histórico</H2>
+        {db.activities.length > 5 && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/estatisticas')} hitSlop={10}>
+            <Text style={st.link}>Ver tudo</Text>
+          </Pressable>
+        )}
+      </Row>
       <View style={{ gap: 8, marginTop: -6 }}>
         {db.activities.length === 0 && <Body muted>Nenhuma atividade ainda. Que tal a primeira caminhada?</Body>}
-        {db.activities.slice(0, 8).map((a) => (
-          <Card key={a.id} style={st.histRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.strong}>
-                {a.type === 'caminhada' ? 'Caminhada' : 'Corrida'} · {formatKm(a.distanceM)} km
-              </Text>
-              <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
-                {relativeTime(a.finishedAt)} · {formatDuration(a.durationS)}
-                {a.status === 'aprovada' ? ` · +${a.xp} XP · +${a.coins} moedas` : ` · ${a.reason}`}
-              </Body>
-            </View>
-            {a.status === 'aprovada' ? (
-              <Badge label="Aprovada" fg={colors.success} bg={colors.successSoft} />
-            ) : (
-              <Badge label="Rejeitada" fg={colors.danger} bg={colors.dangerSoft} />
-            )}
-          </Card>
+        {db.activities.slice(0, 5).map((a) => (
+          <LinhaAtividade key={a.id} a={a} />
         ))}
       </View>
     </Screen>
@@ -289,5 +303,6 @@ const st = StyleSheet.create({
   stop: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   strong: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   outline: { borderWidth: 1, borderColor: colors.line },
-  histRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  statsCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: colors.lilacSoft, borderRadius: radius.md },
+  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primaryInk },
 });

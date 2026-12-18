@@ -287,10 +287,10 @@ function validateActivity(input, history) {
   const kmh = input.distanceM / 1e3 / (input.durationS / 3600);
   const lim = r.speedKmh[input.type];
   if (kmh > lim.max * (1 + r.tolerance)) {
-    return { ok: false, reason: `Velocidade m\xE9dia de ${kmh.toFixed(1)} km/h incompat\xEDvel com ${input.type}.` };
+    return { ok: false, reason: `Velocidade m\xE9dia de ${kmh.toFixed(1).replace(".", ",")} km/h incompat\xEDvel com ${input.type}.` };
   }
   if (kmh < lim.min * (1 - r.tolerance)) {
-    return { ok: false, reason: `Velocidade m\xE9dia de ${kmh.toFixed(1)} km/h baixa demais para ${input.type}.` };
+    return { ok: false, reason: `Velocidade m\xE9dia de ${kmh.toFixed(1).replace(".", ",")} km/h baixa demais para ${input.type}.` };
   }
   const aprovadas2 = history.filter((a) => a.status === "aprovada");
   const overlap = aprovadas2.some((a) => {

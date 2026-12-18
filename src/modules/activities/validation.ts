@@ -65,10 +65,10 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
   const kmh = input.distanceM / 1000 / (input.durationS / 3600);
   const lim = r.speedKmh[input.type];
   if (kmh > lim.max * (1 + r.tolerance)) {
-    return { ok: false, reason: `Velocidade média de ${kmh.toFixed(1)} km/h incompatível com ${input.type}.` };
+    return { ok: false, reason: `Velocidade média de ${kmh.toFixed(1).replace(".", ",")} km/h incompatível com ${input.type}.` };
   }
   if (kmh < lim.min * (1 - r.tolerance)) {
-    return { ok: false, reason: `Velocidade média de ${kmh.toFixed(1)} km/h baixa demais para ${input.type}.` };
+    return { ok: false, reason: `Velocidade média de ${kmh.toFixed(1).replace(".", ",")} km/h baixa demais para ${input.type}.` };
   }
   const aprovadas = history.filter((a) => a.status === 'aprovada');
   const overlap = aprovadas.some((a) => {
@@ -87,4 +87,20 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
     return { ok: false, reason: `Limite de ${r.maxKmPerDay} km por dia ultrapassado.` };
   }
   return { ok: true };
+}
+
+/** O que fazer para a próxima atividade ser aprovada, a partir do motivo da recusa. */
+export function dicaDaRecusa(reason: string | undefined): string | null {
+  const r = reason ?? '';
+  if (/Distância mínima/.test(r)) return `Caminhe ou corra pelo menos ${VALIDATION_RULES.minDistanceM} m antes de finalizar.`;
+  if (/GPS|leituras/.test(r)) {
+    return 'Faça a atividade ao ar livre, longe de prédios altos, e espere o selo do GPS no mapa mostrar boa precisão (±15 m ou menos) antes de iniciar. Com a permissão de localização "o tempo todo", o GPS continua com a tela bloqueada.';
+  }
+  if (/incompatível/.test(r)) return 'Confira se escolheu o tipo certo (Caminhada ou Corrida). Trajetos de carro, ônibus ou bicicleta não contam.';
+  if (/baixa demais/.test(r)) return 'Se precisar parar no meio, use Pausar: o tempo parado entra no ritmo e pode derrubar a média.';
+  if (/Sobrepõe/.test(r)) return 'Já existe uma atividade aprovada nesse horário.';
+  if (/por dia/.test(r)) return 'Volte amanhã: o limite diário recomeça à meia-noite.';
+  if (/início e o fim/.test(r)) return 'O relógio do celular pode estar errado. Ative "data e hora automáticas" nas configurações.';
+  if (/6 horas/.test(r)) return 'Atividades com mais de 6 horas não contam. Divida em partes menores.';
+  return null;
 }

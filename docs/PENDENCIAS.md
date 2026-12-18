@@ -133,6 +133,9 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
+- [x] 18/12/2026: mapa no estilo Voyager, zoom 16 antes de iniciar, halo da precisão do GPS, mapa segue a posição
+      durante a atividade (zoom 17). Resultado com tempo, ritmo e dica "Como acertar na próxima" (testado com
+      atividade suspeita). Falta ver o mapa do trajeto no resultado depois de uma caminhada de verdade.
 - [x] 18/12/2026: tela de Atividades em modo "em atividade" (mapa ~40% da tela, distância grande, sem histórico e
       ferramentas), selo "Pausado" com mapa apagado e cronômetro piscando, botão de parar que precisa ser segurado
       (toque curto mostra a dica) e aviso "Atividade muito curta" (Continuar/Descartar) abaixo de 100 m.
@@ -140,7 +143,7 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [x] 18/12/2026: localização desligada ao iniciar: abre a janela "Ativar" do Android e, ao ativar, a atividade
       começa direto (sem segundo aviso); "Agora não" não insiste. Mapa mostra a posição antes de iniciar.
       Falta ver no iPhone (sem a janela do sistema: aviso com "Abrir configurações").
-- [x] 18/12/2026: mapa do MapTiler no celular (estilo Pastel, crédito "© MapTiler © OpenStreetMap").
+- [x] 18/12/2026: mapa do MapTiler no celular (estilo Pastel, trocado por Voyager em 18/12, crédito "© MapTiler © OpenStreetMap").
       Corrigido também o modo simulado, que era recusado pela regra de duração (cronômetro acelerado).
 - [ ] Mapa no MapTiler (18/12/2026, estilo Pastel): o app usa `EXPO_PUBLIC_MAPTILER_KEY` do `.env`; sem a chave
       cai no OpenStreetMap (só uso leve). Falta: (1) no painel do MapTiler, restringir a chave (a chave vai

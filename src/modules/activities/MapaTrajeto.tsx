@@ -1,6 +1,6 @@
 // Mapa do trajeto com blocos (tiles) de mapa e a linha por cima, sem SDK de mapas:
 // projeção Web Mercator calculada aqui, imagens posicionadas e o trajeto em SVG no mesmo sistema.
-// Os blocos vêm do MapTiler (estilo Pastel) com a chave EXPO_PUBLIC_MAPTILER_KEY. Sem a chave, usa o
+// Os blocos vêm do MapTiler (estilo Voyager) com a chave EXPO_PUBLIC_MAPTILER_KEY. Sem a chave, usa o
 // servidor do OpenStreetMap, que só aceita uso leve (serve para desenvolvimento).
 import { useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
@@ -15,9 +15,14 @@ const MARGEM = 24;
 /** Largura mínima mostrada em metros: trajetos curtos não são ampliados a ponto de exagerar o tremor do GPS. */
 const MIN_SPAN_M = 150;
 const MAPTILER_KEY = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
+/** Estilo do MapTiler (ver docs/arte/estilos-mapa.html). */
+const ESTILO = 'voyager';
+/** Zoom com um ponto só (posição antes de iniciar) e ao seguir a posição durante a atividade. */
+const ZOOM_PONTO = 16;
+const ZOOM_SEGUIR = 17;
 // Blocos de 256 px em resolução dupla (@2x) para ficarem nítidos em telas de alta densidade.
 const TILE_URL = MAPTILER_KEY
-  ? (z: number, x: number, y: number) => `https://api.maptiler.com/maps/pastel/256/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(MAPTILER_KEY)}`
+  ? (z: number, x: number, y: number) => `https://api.maptiler.com/maps/${ESTILO}/256/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(MAPTILER_KEY)}`
   : (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 const CREDITO = MAPTILER_KEY ? '© MapTiler © OpenStreetMap' : '© OpenStreetMap';
 // Identifica o app no User-Agent (política do OSM; sem dados do usuário).
@@ -45,13 +50,20 @@ export function escolherZoom(route: GpsPoint[], w: number, h: number): number {
   return ZOOM_MIN;
 }
 
-export function MapaTrajeto({ route, height }: { route: GpsPoint[]; height: number }) {
+const metrosPorPx = (lat: number, z: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+
+/**
+ * - seguir: centraliza na posição atual com zoom fixo (durante a atividade), em vez de enquadrar o trajeto todo.
+ * - aoVivo: o último ponto é "você está aqui", com um halo do tamanho da precisão do GPS.
+ */
+export function MapaTrajeto({ route, height, seguir, aoVivo }: { route: GpsPoint[]; height: number; seguir?: boolean; aoVivo?: boolean }) {
   const [w, setW] = useState(0);
   const h = height;
 
   let conteudo = null;
   if (w > 0 && route.length > 0) {
-    const z = escolherZoom(route, w, h);
+    const ultimo = route[route.length - 1];
+    const z = seguir ? ZOOM_SEGUIR : route.length === 1 ? ZOOM_PONTO : escolherZoom(route, w, h);
     const escala = TILE * 2 ** z;
     const px = route.map((p) => {
       const [x, y] = mundo(p.lat, p.lon);
@@ -59,8 +71,10 @@ export function MapaTrajeto({ route, height }: { route: GpsPoint[]; height: numb
     });
     const xs = px.map((p) => p[0]);
     const ys = px.map((p) => p[1]);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const [cx, cy] = seguir || route.length === 1
+      ? px[px.length - 1]
+      : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const halo = aoVivo && Number.isFinite(ultimo.acc) ? Math.min(Math.min(w, h) / 2, Math.max(14, ultimo.acc / metrosPorPx(ultimo.lat, z))) : 0;
     const ox = cx - w / 2;
     const oy = cy - h / 2;
     const n = 2 ** z;
@@ -94,7 +108,8 @@ export function MapaTrajeto({ route, height }: { route: GpsPoint[]; height: numb
               <Circle cx={ini[0]} cy={ini[1]} r={7} fill="#FFFFFF" stroke={colors.primary} strokeWidth={3} />
             </>
           )}
-          <Circle cx={fim[0]} cy={fim[1]} r={8} fill={colors.primary} stroke="#FFFFFF" strokeWidth={3} />
+          {halo > 0 && <Circle cx={fim[0]} cy={fim[1]} r={halo} fill={colors.primary} fillOpacity={0.14} stroke={colors.primary} strokeOpacity={0.35} strokeWidth={1.5} />}
+          <Circle cx={fim[0]} cy={fim[1]} r={aoVivo ? 9 : 8} fill={colors.primary} stroke="#FFFFFF" strokeWidth={3} />
         </Svg>
         <Text style={st.credito}>{CREDITO}</Text>
       </>

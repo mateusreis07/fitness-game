@@ -1,8 +1,12 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, H1, Row, Screen } from '@/components/ui';
 import { useHabits } from '@/hooks/useDerived';
+import type { GpsPoint } from '@/modules/activities/gps/track';
+import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
+import { lerTrajeto } from '@/modules/activities/trajetos';
+import { dicaDaRecusa } from '@/modules/activities/validation';
 import { Peca } from '@/modules/avatar/Peca';
 import { abrirAtividade } from '@/modules/stats/LinhaAtividade';
 import { NOME_RECORDE, novosRecordes, type TipoRecorde } from '@/modules/stats/stats';
@@ -22,6 +26,17 @@ export default function Resultado() {
     () => (r && !r.duplicate && activities ? novosRecordes(activities.find((x) => x.id === r.activity.id) ?? r.activity, activities) : []),
     [r, activities],
   );
+  // Trajeto guardado no celular (só atividades com GPS).
+  const [rota, setRota] = useState<GpsPoint[] | null>(null);
+  const clientId = r?.activity.source === 'gps' ? r.activity.clientId : null;
+  useEffect(() => {
+    if (!clientId) return;
+    let vivo = true;
+    lerTrajeto(clientId).then((x) => vivo && setRota(x)).catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [clientId]);
 
   if (!r) {
     return (
@@ -34,12 +49,28 @@ export default function Resultado() {
 
   const a = r.activity;
   const approved = a.status === 'aprovada' && !r.duplicate;
+  const dica = !approved && !r.duplicate ? dicaDaRecusa(a.reason) : null;
 
   return (
     <Screen>
+      {rota && rota.length > 1 && (
+        <View style={st.mapa}>
+          <MapaTrajeto route={rota} height={200} />
+        </View>
+      )}
       <View style={[st.hero, { backgroundColor: approved ? colors.successSoft : colors.dangerSoft }]}>
         <Text style={st.km}>{formatKm(a.distanceM)} km</Text>
         <Body style={{ textAlign: 'center' }}>{a.type === 'caminhada' ? 'Caminhada' : 'Corrida'}</Body>
+        <Row style={{ gap: 28, marginTop: 10 }}>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={st.heroValor}>{formatDuration(a.durationS)}</Text>
+            <Text style={st.heroRotulo}>Tempo</Text>
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={st.heroValor}>{formatPace(a.distanceM, a.durationS)}</Text>
+            <Text style={st.heroRotulo}>Ritmo /km</Text>
+          </View>
+        </Row>
         <View style={{ marginTop: 8 }}>
           {r.duplicate ? (
             <Badge label="Já registrada: sem nova recompensa" fg={colors.warn} bg={colors.warnSoft} />
@@ -52,9 +83,15 @@ export default function Resultado() {
       </View>
 
       {!approved && !r.duplicate && (
-        <Card>
+        <Card style={{ gap: 4 }}>
           <Text style={st.strong}>Motivo</Text>
           <Body muted>{a.reason}</Body>
+          {dica && (
+            <>
+              <Text style={[st.strong, { marginTop: 8 }]}>Como acertar na próxima</Text>
+              <Body muted>{dica}</Body>
+            </>
+          )}
         </Card>
       )}
       {r.duplicate && (
@@ -136,6 +173,9 @@ export default function Resultado() {
 
 const st = StyleSheet.create({
   hero: { borderRadius: 32, paddingVertical: 28, alignItems: 'center', marginTop: 12 },
+  mapa: { height: 200, borderRadius: 28, overflow: 'hidden', backgroundColor: '#E9F3EF', marginTop: 12, marginBottom: -4 },
+  heroValor: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  heroRotulo: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   km: { fontFamily: fonts.display, fontSize: 56, color: colors.ink, letterSpacing: -2 },
   strong: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   gain: { flex: 1, alignItems: 'center' },

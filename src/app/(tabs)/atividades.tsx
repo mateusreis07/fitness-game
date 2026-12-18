@@ -301,7 +301,7 @@ export default function Atividades() {
       <View style={[st.map, { height: alturaMapa }]}>
         <View style={{ flex: 1, opacity: pausado ? 0.55 : 1 }}>
           {pontosMapa.length > 0 ? (
-            <MapaTrajeto route={pontosMapa} height={alturaMapa} />
+            <MapaTrajeto route={pontosMapa} height={alturaMapa} seguir={emAndamento} aoVivo={usandoGps} />
           ) : (
           <Svg width="100%" height="100%" viewBox="0 0 350 190" preserveAspectRatio="xMidYMid slice">
             <Path d="M0 40 H350 M0 100 H350 M0 160 H350 M60 0 V190 M150 0 V190 M250 0 V190" stroke="#FFFFFF" strokeWidth={10} />

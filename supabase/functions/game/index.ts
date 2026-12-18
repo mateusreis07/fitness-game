@@ -66,6 +66,14 @@ Deno.serve(async (req) => {
   const acao = String(body.action ?? '');
   const args = body.args && typeof body.args === 'object' ? body.args : {};
 
+  // Ferramentas de teste (atividade simulada e "Zerar dados de teste") só valem para contas de teste:
+  // segredo TESTADORES das funções, com ids de usuário separados por vírgula (`supabase secrets set TESTADORES=...`).
+  const testador = (Deno.env.get('TESTADORES') ?? '').split(',').map((id) => id.trim()).includes(user.id);
+  const simulada = acao === 'submitActivity' && (args.input as { source?: unknown } | undefined)?.source !== 'gps';
+  if ((simulada || acao === 'reset') && !testador) {
+    return json({ error: simulada ? 'Só atividades com GPS contam. O modo simulado é só para testes.' : 'Essa opção é só para testes.' }, 403);
+  }
+
   try {
     for (let tentativa = 0; tentativa < 3; tentativa++) {
       const { db: antes, version } = montarDb(await carregar(admin, user.id));

@@ -106,8 +106,12 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       18/12/2026 o teste de "Esqueci minha senha" parou em "Muitas tentativas". Configurar um serviço como Resend ou
       Brevo em Authentication → SMTP Settings.
 - [ ] **Excluir conta:** testar com uma conta de teste (nunca a principal): Perfil → Excluir conta → digitar
-      EXCLUIR. Conferir que volta para "Entrar" e que a conta some do Social. Falta também a página web para pedir
-      exclusão sem o app (exigência da Google Play) e a política de privacidade.
+      EXCLUIR. Conferir que volta para "Entrar" e que a conta some do Social. Com a mesma conta, conferir que o
+      servidor recusa atividade simulada e "Zerar dados de teste" (só contas em TESTADORES podem).
+- [ ] **Política de privacidade e exclusão de conta** (`docs/site/legal.html`, página no claude.ai:
+      https://claude.ai/artifact/8SetsmtKp3RFnbNZjsVkwC, #privacidade e #excluir-conta): preencher nome do
+      responsável e e-mail de contato, revisar, compartilhar como pública e colocar os dois links no Google Play.
+      Confirmar a idade mínima (a página diz 13 anos).
 - [x] 17/12/2026: painel de excluir conta abre, botão só funciona com EXCLUIR, Cancelar fecha (navegador).
 - [x] 18/12/2026, celular: link de e-mail vencido mostra "Esse link expirou ou já foi usado"; painel de excluir conta com botão desbotado até digitar EXCLUIR.
 - [ ] Confiança no cliente: distância e data vêm do app (validadas por velocidade e janela de 7 dias). Avaliar

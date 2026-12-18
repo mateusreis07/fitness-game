@@ -100,6 +100,12 @@ Sem isso o Supabase ignora o pedido do app e manda para a Site URL antiga (`loca
 Link aberto no computador: a conta é confirmada do mesmo jeito, mas o navegador não abre o app; é só entrar
 no celular. Uma página web de "e-mail confirmado" fica para quando houver site.
 
+## Contas de teste
+
+Atividade simulada e "Zerar dados de teste" só valem para os usuários listados no segredo `TESTADORES` das
+funções (ids separados por vírgula). Para incluir alguém: `npx supabase secrets set TESTADORES=id1,id2`
+(o id aparece em Authentication → Users). As demais contas recebem "Só atividades com GPS contam".
+
 ## Excluir conta
 
 Perfil → Conta → "Excluir conta" (digitar EXCLUIR). A Edge Function **`conta`** apaga o usuário no Auth e o

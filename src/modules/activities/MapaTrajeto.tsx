@@ -1,7 +1,7 @@
-// Mapa do trajeto com os blocos (tiles) do OpenStreetMap e a linha por cima, sem SDK de mapas:
+// Mapa do trajeto com blocos (tiles) de mapa e a linha por cima, sem SDK de mapas:
 // projeção Web Mercator calculada aqui, imagens posicionadas e o trajeto em SVG no mesmo sistema.
-// Os blocos vêm do servidor do OSM, que só aceita uso leve: antes de publicar o app, trocar por um
-// provedor com chave (ver docs/PENDENCIAS.md).
+// Os blocos vêm do MapTiler (estilo Pastel) com a chave EXPO_PUBLIC_MAPTILER_KEY. Sem a chave, usa o
+// servidor do OpenStreetMap, que só aceita uso leve (serve para desenvolvimento).
 import { useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -14,9 +14,14 @@ const ZOOM_MAX = 18;
 const MARGEM = 24;
 /** Largura mínima mostrada em metros: trajetos curtos não são ampliados a ponto de exagerar o tremor do GPS. */
 const MIN_SPAN_M = 150;
-const TILE_URL = (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-// Política de uso do OSM: identificar o app no User-Agent (sem dados do usuário).
-const HEADERS = Platform.OS === 'web' ? undefined : { 'User-Agent': 'FitnessFashionGame/1.0 (app em desenvolvimento)' };
+const MAPTILER_KEY = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
+// Blocos de 256 px em resolução dupla (@2x) para ficarem nítidos em telas de alta densidade.
+const TILE_URL = MAPTILER_KEY
+  ? (z: number, x: number, y: number) => `https://api.maptiler.com/maps/pastel/256/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(MAPTILER_KEY)}`
+  : (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+const CREDITO = MAPTILER_KEY ? '© MapTiler © OpenStreetMap' : '© OpenStreetMap';
+// Identifica o app no User-Agent (política do OSM; sem dados do usuário).
+const HEADERS = Platform.OS === 'web' ? undefined : { 'User-Agent': 'FitnessFashionGame/1.0' };
 
 /** Coordenadas "de mundo" entre 0 e 1 (Web Mercator). */
 function mundo(lat: number, lon: number): [number, number] {
@@ -91,7 +96,7 @@ export function MapaTrajeto({ route, height }: { route: GpsPoint[]; height: numb
           )}
           <Circle cx={fim[0]} cy={fim[1]} r={8} fill={colors.primary} stroke="#FFFFFF" strokeWidth={3} />
         </Svg>
-        <Text style={st.credito}>© OpenStreetMap</Text>
+        <Text style={st.credito}>{CREDITO}</Text>
       </>
     );
   }

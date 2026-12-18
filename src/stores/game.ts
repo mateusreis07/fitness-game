@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { backend } from '@/services/backend';
+import { usePreferencias } from '@/stores/preferencias';
 import type { ActivityResult, PurchaseError } from '@/modules/economy/rewards';
 import type { EquipError } from '@/modules/avatar/equip';
 import type { ProfileInput } from '@/services/backend/types';
@@ -57,7 +58,7 @@ export const useGame = create<GameState>((set) => ({
     return error;
   },
   async submitActivity(input) {
-    const { db, result } = await backend.submitActivity(input);
+    const { db, result } = await backend.submitActivity({ ...input, compartilhar: usePreferencias.getState().compartilharAtividades });
     set({ db, lastResult: result });
     return result;
   },

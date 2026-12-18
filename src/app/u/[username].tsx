@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, H1, Row, Screen } from '@/components/ui';
 import { Personagem } from '@/modules/avatar/Personagem';
+import { abrirConexoes, Contador } from '@/modules/social/LinhaPessoa';
 import { PostCard } from '@/modules/social/PostCard';
 import { propsDoAvatar } from '@/modules/social/Rosto';
 import * as social from '@/services/social';
@@ -149,8 +150,8 @@ export default function PerfilDeOutro() {
         {p.bio ? <Body style={{ textAlign: 'center' }}>{p.bio}</Body> : null}
         <Row gap={24} style={{ marginVertical: 4 }}>
           <Contador n={posts.length} label="posts" />
-          <Contador n={p.seguidores} label={p.seguidores === 1 ? 'seguidor' : 'seguidores'} />
-          <Contador n={p.seguindo} label="seguindo" />
+          <Contador n={p.seguidores} label={p.seguidores === 1 ? 'seguidor' : 'seguidores'} onPress={privadoFechado ? undefined : () => abrirConexoes(p, 'seguidores')} />
+          <Contador n={p.seguindo} label="seguindo" onPress={privadoFechado ? undefined : () => abrirConexoes(p, 'seguindo')} />
         </Row>
         <Button
           label={dados.voceSegue ? 'Seguindo ✓' : dados.segueVoce ? 'Seguir de volta' : 'Seguir'}
@@ -197,15 +198,6 @@ export default function PerfilDeOutro() {
 
 function PostVivo({ post, aoApagar }: { post: PostSocial; aoApagar: () => void }) {
   return <PostCard post={usePostVivo(post)} souEu={false} aoApagar={aoApagar} />;
-}
-
-function Contador({ n, label }: { n: number; label: string }) {
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>{n}</Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: colors.muted }}>{label}</Text>
-    </View>
-  );
 }
 
 function Opcao({ label, perigo, muted, onPress }: { label: string; perigo?: boolean; muted?: boolean; onPress: () => void }) {

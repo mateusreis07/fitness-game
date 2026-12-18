@@ -18,7 +18,7 @@ export interface ActivityRow {
   started_at: string; finished_at: string; source: Activity['source'] | null; gps: Activity['gps'] | null; xp: number; coins: number; created_at: string;
 }
 export interface ClaimRow { mission_id: string; period_key: string; idempotency_key: string; claimed_at: string }
-export interface FeedRow { id: string; author: string; author_level: number; text: string; tag: string | null; look: Post['look'] | null; likes: number; comments: number; created_at: string }
+export interface FeedRow { id: string; author: string; author_level: number; text: string; tag: string | null; look: Post['look'] | null; kind?: Post['kind'] | null; likes: number; comments: number; created_at: string }
 
 export interface Linhas {
   profile: ProfileRow | null;
@@ -54,7 +54,7 @@ const vazio = (): GameDb => ({ ...estadoInicial(), inventory: [], ledger: [] });
 export function montarDb(l: Linhas): { db: GameDb; version: number } {
   const posts: Post[] = l.feed.map((p) => ({
     id: p.id, author: p.author, authorLevel: p.author_level, createdAt: iso(p.created_at), text: p.text,
-    tag: p.tag ?? undefined, look: p.look ?? undefined, likes: p.likes, comments: p.comments,
+    tag: p.tag ?? undefined, look: p.look ?? undefined, kind: p.kind ?? 'look', likes: p.likes, comments: p.comments,
   }));
   if (!l.profile) return { db: { ...vazio(), posts, likedPostIds: l.myLikes }, version: 0 };
   const p = l.profile;
@@ -141,6 +141,7 @@ export function lerAtividade(v: unknown, agora: Date): ActivityInput | string {
     startedAt: new Date(inicio).toISOString(), finishedAt: new Date(fim).toISOString(),
     source: a.source === 'gps' ? 'gps' : a.source === 'simulado' ? 'simulado' : undefined,
     gps: gps ? { points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0 } : undefined,
+    compartilhar: a.compartilhar === true,
   };
 }
 

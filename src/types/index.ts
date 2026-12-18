@@ -90,6 +90,8 @@ export interface ActivityInput {
   source?: 'gps' | 'simulado';
   /** Resumo da qualidade do GPS. As coordenadas ficam só no aparelho (trajeto privado). */
   gps?: { points: number; jumps: number; avgAccuracyM: number };
+  /** Publicar um story com distância e tempo se for aprovada (não é gravado na atividade). */
+  compartilhar?: boolean;
 }
 
 export interface Activity extends ActivityInput {
@@ -147,6 +149,8 @@ export interface Post {
   text: string;
   tag?: string;
   look?: { base?: string; jacket: string; pants: string; shoe: string; accent?: string; hair?: string; accessory: AccessoryKind };
+  /** look (padrão), conquista, atividade (story automático) ou texto. */
+  kind?: 'look' | 'conquista' | 'atividade' | 'texto';
   likes: number;
   comments: number;
 }

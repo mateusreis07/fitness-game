@@ -1,7 +1,7 @@
 // Perfil do jogador (item 9.1): personagem, nível, distância, conquistas, coleções, galeria
 // de looks e controle de privacidade (RF-002, RF-018).
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Badge, Body, Button, Card, Chip, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
 import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
@@ -10,13 +10,15 @@ import { PlayerAvatar3D } from '@/modules/avatar/PlayerAvatar3D';
 import { COLLECTIONS, ITEMS } from '@/modules/catalog/data';
 import { ativarLembrete, definirHorario, desativarLembrete, lembreteDisponivel, testarLembrete, useLembrete } from '@/modules/habits/lembrete';
 import { formatarHorario, HORAS_LEMBRETE, PASSO_MINUTOS, somarMinutos } from '@/modules/habits/lembreteTexto';
+import { abrirConexoes, Contador } from '@/modules/social/LinhaPessoa';
 import { usandoNuvem } from '@/services/backend';
+import * as social from '@/services/social';
+import type { PerfilPublico } from '@/services/social';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
+import { usePreferencias } from '@/stores/preferencias';
 import { colors, fonts, radius } from '@/theme';
 import { formatKm } from '@/utils/dates';
-
-const FOLLOWING_COUNT = 5; // feed de exemplo; vira consulta à tabela follows
 
 export default function Perfil() {
   const db = useDb();
@@ -26,6 +28,23 @@ export default function Perfil() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(db.profile);
   const [error, setError] = useState<string | null>(null);
+  // Seguidores/seguindo vêm da nuvem (sem nuvem não há Social).
+  const [meu, setMeu] = useState<PerfilPublico | null>(null);
+  const { compartilharAtividades, setCompartilharAtividades } = usePreferencias();
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!usandoNuvem) return;
+      let vivo = true;
+      social
+        .meuPerfil()
+        .then((p) => vivo && setMeu(p))
+        .catch(() => undefined);
+      return () => {
+        vivo = false;
+      };
+    }, []),
+  );
 
   const approved = db.activities.filter((a) => a.status === 'aprovada');
   const totalM = approved.reduce((s, a) => s + a.distanceM, 0);
@@ -86,7 +105,12 @@ export default function Perfil() {
             <Button small variant="light" label="Editar" onPress={() => { setForm(db.profile); setEditing(true); }} />
           </Row>
           {db.profile.bio ? <Body>{db.profile.bio}</Body> : null}
-          <Body muted style={{ fontSize: 13 }}>{FOLLOWING_COUNT} seguindo · 0 seguidores</Body>
+          {meu && (
+            <Row gap={20} style={{ marginTop: 6 }}>
+              <Contador n={meu.seguidores} label={meu.seguidores === 1 ? 'seguidor' : 'seguidores'} onPress={() => abrirConexoes(meu, 'seguidores')} />
+              <Contador n={meu.seguindo} label="seguindo" onPress={() => abrirConexoes(meu, 'seguindo')} />
+            </Row>
+          )}
         </View>
       )}
 
@@ -141,7 +165,7 @@ export default function Perfil() {
           <View style={{ flex: 1 }}>
             <Text style={st.strong}>Perfil público</Text>
             <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
-              {isPublic ? 'Qualquer pessoa vê personagem, nível, conquistas e looks.' : 'Só seguidores aprovados veem seu perfil.'}
+              {isPublic ? 'Qualquer pessoa vê personagem, nível, posts e stories.' : 'Só quem segue você vê seus posts e stories.'}
             </Body>
           </View>
           <Switch value={isPublic} onValueChange={togglePrivacy} trackColor={{ true: colors.primary, false: colors.track }} accessibilityLabel="Perfil público" />
@@ -149,6 +173,25 @@ export default function Perfil() {
         <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
           Seus trajetos de GPS ficam só com você e servem apenas para validar as atividades. Eles nunca aparecem no perfil, no feed nem nos cards.
         </Body>
+        {usandoNuvem && (
+          <>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={st.strong}>Publicar atividades nos stories</Text>
+                <Body muted style={{ fontSize: 12, lineHeight: 16 }}>
+                  Ao terminar uma caminhada ou corrida aprovada, seus seguidores veem a distância e o tempo com o seu look. O trajeto nunca é publicado.
+                </Body>
+              </View>
+              <Switch
+                value={compartilharAtividades}
+                onValueChange={setCompartilharAtividades}
+                trackColor={{ true: colors.primary, false: colors.track }}
+                accessibilityLabel="Publicar atividades nos stories"
+              />
+            </Row>
+            <Button variant="light" label="Pessoas bloqueadas" onPress={() => router.push('/bloqueados')} />
+          </>
+        )}
       </Card>
 
       {lembreteDisponivel && (

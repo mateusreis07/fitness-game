@@ -577,8 +577,8 @@ function processActivity(db, input, now = new DataBR()) {
   }
   const today = dayKey(new DataBR(input.finishedAt));
   const rewardedToday = db.activities.filter((a) => a.status === "aprovada" && dayKey(new DataBR(a.finishedAt)) === today && a.xp > 0).reduce((s, a) => s + a.distanceM / 1e3, 0);
-  const km = input.distanceM / 1e3;
-  const rewardableKm = Math.max(0, Math.min(km, REWARD_RULES.dailyRewardedKmCap - rewardedToday));
+  const km2 = input.distanceM / 1e3;
+  const rewardableKm = Math.max(0, Math.min(km2, REWARD_RULES.dailyRewardedKmCap - rewardedToday));
   const xp = rewardableKm > 0 ? Math.round(rewardableKm * REWARD_RULES.xpPerKm) + REWARD_RULES.completionXp : 0;
   const coins = Math.round(rewardableKm * REWARD_RULES.coinsPerKm);
   const activity = { ...base, xp, coins };
@@ -602,7 +602,7 @@ function processActivity(db, input, now = new DataBR()) {
       levelAfter: levelFromXp(balance(next.ledger, "xp")).level,
       completedMissions: completed,
       unlockedItems: unlocked,
-      cappedKm: Math.max(0, km - rewardableKm)
+      cappedKm: Math.max(0, km2 - rewardableKm)
     }
   };
 }
@@ -656,6 +656,35 @@ function displayNameError(raw) {
 }
 
 // src/services/backend/ops.ts
+function lookAtual(db) {
+  const look = lookFromAppearance(db.avatar);
+  return { base: db.avatar.baseId, jacket: look.jacket, pants: look.pants, shoe: look.shoe, accent: look.accent, hair: db.avatar.hair, accessory: look.accessory };
+}
+var km = (m) => (m / 1e3).toFixed(2).replace(".", ",");
+function duracao(s) {
+  const min = Math.max(1, Math.round(s / 60));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`;
+}
+function storyDaAtividade(db, r, now) {
+  const a = r.activity;
+  const verbo = a.type === "corrida" ? "Corri" : "Caminhei";
+  const extras = [
+    r.levelAfter > r.levelBefore ? `Subi para o n\xEDvel ${r.levelAfter}!` : "",
+    r.unlockedItems.length ? `Desbloqueei ${r.unlockedItems.map((i) => i.name).join(", ")}.` : ""
+  ].filter(Boolean);
+  return {
+    id: uid(),
+    author: db.profile.username,
+    authorLevel: r.levelAfter,
+    createdAt: now.toISOString(),
+    text: [`${verbo} ${km(a.distanceM)} km em ${duracao(a.durationS)}.`, ...extras].join(" "),
+    tag: `${a.type === "corrida" ? "Corrida" : "Caminhada"} \xB7 ${km(a.distanceM)} km`,
+    kind: "atividade",
+    look: lookAtual(db),
+    likes: 0,
+    comments: 0
+  };
+}
 function checkProfile(p) {
   const error = usernameError(p.username) ?? displayNameError(p.displayName) ?? (p.bio.length > 120 ? "Bio com no m\xE1ximo 120 caracteres." : null);
   if (error) return { error };
@@ -682,7 +711,10 @@ var ops = {
     return { db: { ...db, avatar: a } };
   },
   submitActivity(db, input, now = new DataBR()) {
-    return processActivity(db, input, now);
+    const out = processActivity(db, input, now);
+    const r = out.result;
+    if (!input.compartilhar || r.duplicate || r.activity.status !== "aprovada") return out;
+    return { ...out, db: { ...out.db, posts: [storyDaAtividade(out.db, r, now), ...out.db.posts] } };
   },
   buyItem(db, itemId, now = new DataBR()) {
     return purchaseItem(db, itemId, now);
@@ -703,7 +735,6 @@ var ops = {
   publishLook(db, text, now = new DataBR()) {
     const t = text.trim().slice(0, 280);
     if (!t) return { db, error: "Escreva algo para publicar." };
-    const look = lookFromAppearance(db.avatar);
     return {
       db: {
         ...db,
@@ -715,7 +746,8 @@ var ops = {
             createdAt: now.toISOString(),
             text: t,
             tag: "Look do dia",
-            look: { base: db.avatar.baseId, jacket: look.jacket, pants: look.pants, shoe: look.shoe, accent: look.accent, hair: db.avatar.hair, accessory: look.accessory },
+            kind: "look",
+            look: lookAtual(db),
             likes: 0,
             comments: 0
           },
@@ -756,6 +788,7 @@ function montarDb(l) {
     text: p2.text,
     tag: p2.tag ?? void 0,
     look: p2.look ?? void 0,
+    kind: p2.kind ?? "look",
     likes: p2.likes,
     comments: p2.comments
   }));
@@ -836,7 +869,8 @@ function lerAtividade(v, agora) {
     startedAt: new DataBR(inicio).toISOString(),
     finishedAt: new DataBR(fim).toISOString(),
     source: a.source === "gps" ? "gps" : a.source === "simulado" ? "simulado" : void 0,
-    gps: gps ? { points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0 } : void 0
+    gps: gps ? { points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0 } : void 0,
+    compartilhar: a.compartilhar === true
   };
 }
 var lerPerfil = (v) => {

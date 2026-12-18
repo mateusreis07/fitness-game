@@ -76,14 +76,23 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       e apagar comentário (contagem atualiza); curtir/descurtir (fica salvo); menu "···" (ver perfil, seguir/deixar de
       seguir, denunciar, bloquear; no post próprio: apagar); perfil de outra pessoa com seguidores/seguindo e posts.
       Celular pelo cabo: aba Social com stories e rostos ok.
-- [ ] Testar no celular: publicar look pela tela nova, denunciar, bloquear e desbloquear, perfil privado com uma
-      2ª conta (só quem segue vê os posts).
+- [x] 17/12/2026, celular: Perfil mostra seguidores e seguindo de verdade (tocar abre a lista, com Seguir em cada
+      pessoa; o mesmo vale no perfil de outra pessoa); bloquear @theo pelo "···" do post → aparece em Perfil >
+      Privacidade > Pessoas bloqueadas → desbloquear.
+- [x] 17/12/2026: story automático ao terminar atividade aprovada ("Caminhei 3,20 km em 41 min.", com o look do
+      momento, nível novo e peças desbloqueadas; nunca o trajeto). Opção "Publicar atividades nos stories" no Perfil
+      (ligada por padrão, guardada no aparelho). Regra testada no código: com a opção, 1 story; sem, nenhum; a mesma
+      atividade enviada de novo não duplica.
+- [ ] Ver o story automático depois de uma caminhada de verdade (e conferir que desligar a opção não publica).
+- [ ] Testar no celular: publicar look pela tela nova, denunciar, perfil privado com uma 2ª conta (só quem segue vê
+      os posts).
 - [ ] Contas de exemplo (kai.run, bia.walks, theo, mari.k, jo.pace): os stories delas somem 24 h depois de criadas.
       Para renovar: `npm run social:exemplos`. Para remover antes de abrir o app: `npm run social:exemplos -- --remover`.
-- [ ] Ainda não existe: lista de bloqueados para desbloquear (hoje um perfil bloqueado some de tudo), pedido para
-      seguir perfil privado (hoje seguir é imediato), aviso de curtida/comentário/novo seguidor, story automático ao
-      terminar atividade (hoje só posts), paginação do feed (40 mais recentes) e painel para analisar denúncias
-      (por enquanto, tabela `reports` no painel do Supabase).
+- [ ] Ainda não existe: pedido para seguir perfil privado (hoje seguir é imediato), aviso de curtida/comentário/novo
+      seguidor, paginação do feed (40 mais recentes) e painel para analisar denúncias (por enquanto, tabela `reports`
+      no painel do Supabase).
+- [ ] No modo de desenvolvimento, o botão de engrenagem do Expo cobre o "···" do perfil de outra pessoa (no APK
+      não existe engrenagem).
 
 ## Supabase (ver docs/SUPABASE.md)
 

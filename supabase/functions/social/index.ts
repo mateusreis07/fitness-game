@@ -133,6 +133,18 @@ const ACOES: Record<string, (admin: SupabaseClient, eu: string, a: Args) => Prom
     return { ok: true };
   },
 
+  // Quem eu bloqueei (a view "perfis" esconde essas pessoas; aqui o servidor devolve só o básico).
+  async bloqueados(admin, eu) {
+    const ids = ((um(await admin.from('blocks').select('blocked').eq('user_id', eu)) ?? []) as { blocked: string }[]).map((b) => b.blocked);
+    if (!ids.length) return { lista: [] };
+    const perfis = (um(await admin.from('profiles').select('username, display_name, avatar').in('user_id', ids)) ?? []) as {
+      username: string;
+      display_name: string | null;
+      avatar: unknown;
+    }[];
+    return { lista: perfis.map((p) => ({ username: p.username, displayName: p.display_name || p.username, avatar: p.avatar })) };
+  },
+
   async desbloquear(admin, eu, a) {
     const alvo = await perfilPorNome(admin, a.username);
     um(await admin.from('blocks').delete().eq('user_id', eu).eq('blocked', alvo.user_id));

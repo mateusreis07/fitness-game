@@ -178,6 +178,25 @@ export async function pessoas(texto: string): Promise<PerfilPublico[]> {
   return (checar(await q) ?? []).map(paraPerfil);
 }
 
+/** Seguidores de alguém, ou quem essa pessoa segue (perfis bloqueados não aparecem). */
+export async function conexoes(userId: string, tipo: 'seguidores' | 'seguindo'): Promise<PerfilPublico[]> {
+  const seguidores = tipo === 'seguidores';
+  const r = (checar(
+    await db().from('follows').select('follower, followee').eq(seguidores ? 'followee' : 'follower', userId).order('created_at', { ascending: false }).limit(200),
+  ) ?? []) as { follower: string; followee: string }[];
+  const ids = r.map((f) => (seguidores ? f.follower : f.followee));
+  if (!ids.length) return [];
+  const perfis = (checar(await db().from('perfis').select(CAMPOS_PERFIL).in('user_id', ids)) ?? []).map(paraPerfil);
+  const ordem = new Map(ids.map((id, k) => [id, k]));
+  return perfis.sort((a, b) => (ordem.get(a.userId) ?? 0) - (ordem.get(b.userId) ?? 0));
+}
+
+export interface Bloqueado {
+  username: string;
+  displayName: string;
+  avatar: AvatarAppearance;
+}
+
 /** Escrita: Edge Function "social". */
 async function acao(action: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { data, error } = await db().functions.invoke('social', { body: { action, args } });
@@ -202,3 +221,4 @@ export const apagarPost = (postId: string) => acao('apagarPost', { postId });
 export const denunciarPost = (postId: string, motivo: MotivoDenuncia) => acao('denunciar', { postId, motivo });
 export const denunciarPerfil = (username: string, motivo: MotivoDenuncia) => acao('denunciar', { username, motivo });
 export const bloquear = (username: string, on: boolean) => acao(on ? 'bloquear' : 'desbloquear', { username });
+export const bloqueados = async (): Promise<Bloqueado[]> => ((await acao('bloqueados', {})).lista ?? []) as Bloqueado[];

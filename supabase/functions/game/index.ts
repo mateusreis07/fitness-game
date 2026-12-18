@@ -30,7 +30,7 @@ async function carregar(admin: SupabaseClient, userId: string): Promise<Linhas> 
     admin.from('activities').select('id, client_id, type, status, reason, distance_m, duration_s, started_at, finished_at, source, gps, xp, coins, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5000),
     admin.from('reward_claims').select('mission_id, period_key, idempotency_key, claimed_at').eq('user_id', userId),
     // Só os posts do próprio jogador (galeria do perfil); o feed do Social é lido direto pelo app.
-    admin.from('feed').select('id, author, author_level, text, tag, look, likes, comments, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(FEED_LIMITE),
+    admin.from('feed').select('id, author, author_level, text, tag, look, kind, likes, comments, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(FEED_LIMITE),
     admin.from('post_likes').select('post_id').eq('user_id', userId),
   ]);
   return {

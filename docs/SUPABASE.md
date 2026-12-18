@@ -73,7 +73,11 @@ A CLI do Supabase está no projeto (`npx supabase`). Login feito uma vez com `np
 
 - Leitura direto do banco; escrita pela Edge Function **`social`** (`supabase/functions/social/index.ts`): seguir,
   curtir, comentar (até 20 a cada 10 min), apagar comentário (autor ou dono do post), apagar post, denunciar e
-  bloquear (desfaz o seguir dos dois lados). Publicar look continua na função `game`.
+  bloquear (desfaz o seguir dos dois lados), desbloquear e listar bloqueados (`bloqueados`, porque a tabela `blocks`
+  não é lida pelo app). Publicar look continua na função `game`.
+- Story automático: ao enviar uma atividade com `compartilhar: true` (opção do Perfil), a função `game` cria um post
+  `kind = 'atividade'` se ela for aprovada e não repetida. Só distância, tempo, nível e peças; o trajeto nunca vai.
+  O `kind` é gravado por `aplicar_mudancas` desde a migração `20261218130000_posts_com_tipo.sql`.
 - Quem vê: post de perfil público, qualquer pessoa logada; de perfil privado, só quem segue. Bloqueio esconde
   posts, comentários e o perfil nos dois sentidos (`pode_ver`, `bloqueado_comigo`).
 - Contas de exemplo (`profiles.exemplo = true`, sem senha): `npm run social:exemplos` cria/renova;

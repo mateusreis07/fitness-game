@@ -14,7 +14,7 @@ export async function ligarLocalizacao(): Promise<'ligada' | 'recusada' | 'sem-j
 
 export async function abrirConfiguracoes(_oQue: 'localizacao' | 'permissao'): Promise<void> {}
 
-export async function posicaoAtual(): Promise<GpsPoint | null> {
+export async function posicaoAtual(_modo?: 'rapida' | 'precisa'): Promise<GpsPoint | null> {
   return null;
 }
 

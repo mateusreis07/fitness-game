@@ -133,6 +133,8 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
+- [x] 18/12/2026: selo "Privado" mais curto e qualidade do GPS antes de iniciar ("GPS · ±12 m · bom"; laranja quando
+      fraco, acima de 30 m). A posição guardada aparece na hora e é trocada por uma leitura nova do GPS.
 - [x] 18/12/2026: mapa no estilo Voyager, zoom 16 antes de iniciar, halo da precisão do GPS, mapa segue a posição
       durante a atividade (zoom 17). Resultado com tempo, ritmo e dica "Como acertar na próxima" (testado com
       atividade suspeita). Falta ver o mapa do trajeto no resultado depois de uma caminhada de verdade.

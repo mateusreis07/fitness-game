@@ -122,7 +122,12 @@ export default function Atividades() {
   // Posição atual no mapa antes de iniciar: ao abrir a tela e ao voltar das configurações do celular.
   const atualizarAqui = useCallback(() => {
     if (!usandoGps || useGps.getState().status !== 'parado') return;
-    void posicaoAtual().then(setAqui);
+    // Primeiro a posição guardada (aparece na hora); depois uma leitura nova do GPS, que mostra o sinal real.
+    void posicaoAtual('rapida').then((p) => {
+      setAqui(p);
+      if (!p) return;
+      void posicaoAtual('precisa').then((q) => q && useGps.getState().status === 'parado' && setAqui(q));
+    });
   }, [usandoGps]);
   useFocusEffect(atualizarAqui);
   useEffect(() => {
@@ -258,15 +263,16 @@ export default function Atividades() {
         : gps.status === 'parado' && aqui
           ? [aqui]
           : [];
-  const sinal = gps.track.lastAcc;
+  // Precisão atual: durante a atividade, a última leitura; antes de iniciar, a posição mostrada no mapa.
+  const sinal = gps.status === 'parado' ? (aqui && Number.isFinite(aqui.acc) ? aqui.acc : null) : gps.track.lastAcc;
+  const qualidade = sinal == null ? null : sinal <= 15 ? 'bom' : sinal <= 30 ? 'ok' : 'fraco';
   const semanaAtual = resumo(db.activities, 'semana');
   const chipGps = !usandoGps
     ? 'GPS simulado'
-    : gps.status === 'parado'
-      ? 'GPS real'
-      : sinal == null
-        ? 'Procurando sinal…'
-        : `GPS · ±${Math.round(sinal)} m`;
+    : sinal == null
+      ? gps.status === 'parado' ? 'GPS' : 'Procurando sinal…'
+      : `GPS · ±${Math.round(sinal)} m · ${qualidade}`;
+  const chipFraco = usandoGps && qualidade === 'fraco';
 
   const pausado = emAndamento && !rodando;
   const Label = label === 'caminhada' ? 'Caminhada' : 'Corrida';
@@ -319,12 +325,12 @@ export default function Atividades() {
           </Svg>
           )}
         </View>
-        <View style={[st.mapChip, { left: 12 }]}>
+        <View style={[st.mapChip, { left: 12 }]} accessible accessibilityLabel="Trajeto privado: só você vê">
           <Icon name="lock" size={13} />
-          <Text style={st.mapChipText}>Trajeto privado · só você vê</Text>
+          <Text style={st.mapChipText}>Privado</Text>
         </View>
-        <View style={[st.mapChip, { right: 12, backgroundColor: pausado ? colors.butter : colors.ink }]}>
-          <Text style={[st.mapChipText, { color: pausado ? colors.ink : '#FFFFFF' }]}>{pausado ? 'Pausado' : chipGps}</Text>
+        <View style={[st.mapChip, { right: 12, backgroundColor: pausado ? colors.butter : chipFraco ? colors.peach : colors.ink }]}>
+          <Text style={[st.mapChipText, { color: pausado || chipFraco ? colors.ink : '#FFFFFF' }]}>{pausado ? 'Pausado' : chipGps}</Text>
         </View>
       </View>
 

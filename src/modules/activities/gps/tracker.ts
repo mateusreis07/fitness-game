@@ -136,14 +136,20 @@ export async function abrirConfiguracoes(oQue: 'localizacao' | 'permissao'): Pro
   await Linking.openSettings();
 }
 
-/** Onde o celular está agora, sem pedir nada ao usuário (null sem permissão, com o GPS desligado ou sem sinal). */
-export async function posicaoAtual(): Promise<GpsPoint | null> {
+/**
+ * Onde o celular está agora, sem pedir nada ao usuário (null sem permissão, com o GPS desligado ou sem sinal).
+ * - 'rapida': a última posição guardada pelo sistema (pode ser aproximada, pela rede).
+ * - 'precisa': uma leitura nova do GPS (leva alguns segundos); é ela que diz a qualidade real do sinal.
+ */
+export async function posicaoAtual(modo: 'rapida' | 'precisa' = 'rapida'): Promise<GpsPoint | null> {
   try {
     if (!(await Location.hasServicesEnabledAsync())) return null;
     if ((await Location.getForegroundPermissionsAsync()).status !== 'granted') return null;
     const l =
-      (await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 })) ??
-      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      modo === 'precisa'
+        ? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+        : ((await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 })) ??
+          (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })));
     return l ? toPoints([l])[0] : null;
   } catch {
     return null;

@@ -126,6 +126,7 @@ export default function RootLayout() {
           <Stack.Screen name="bloqueados" options={{ headerShown: false }} />
           <Stack.Screen name="nova-senha" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="publicar" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="importar" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!logado}>
           <Stack.Screen name="entrar" options={{ headerShown: false }} />

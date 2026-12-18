@@ -140,7 +140,12 @@ export function lerAtividade(v: unknown, agora: Date): ActivityInput | string {
     clientId: texto(a.clientId, 64), type, distanceM, durationS,
     startedAt: new Date(inicio).toISOString(), finishedAt: new Date(fim).toISOString(),
     source: a.source === 'gps' ? 'gps' : a.source === 'simulado' ? 'simulado' : undefined,
-    gps: gps ? { points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0 } : undefined,
+    gps: gps
+      ? {
+          points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0,
+          ...(typeof gps.origem === 'string' ? { origem: texto(gps.origem, 80) } : {}),
+        }
+      : undefined,
     compartilhar: a.compartilhar === true,
   };
 }

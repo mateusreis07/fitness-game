@@ -392,6 +392,10 @@ export default function Atividades() {
         <Button variant="mint" style={{ minHeight: 64 }} label={`Iniciar ${label}`} onPress={start} />
       )}
 
+      {!emAndamento && Platform.OS === 'android' && (
+        <Button variant="light" label="Importar treino do relógio" onPress={() => router.push('/importar')} />
+      )}
+
       {!emAndamento && modoTeste && (
         <Card style={{ gap: 10 }}>
           {!usandoGps && <Row style={{ justifyContent: 'space-between' }}>

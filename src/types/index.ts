@@ -89,7 +89,13 @@ export interface ActivityInput {
   /** De onde veio a distância (atividades antigas não têm: eram simuladas). */
   source?: 'gps' | 'simulado';
   /** Resumo da qualidade do GPS. As coordenadas ficam só no aparelho (trajeto privado). */
-  gps?: { points: number; jumps: number; avgAccuracyM: number };
+  gps?: {
+    points: number;
+    jumps: number;
+    avgAccuracyM: number;
+    /** Treino importado do relógio (Health Connect): pacote do app que gravou. Sem isso, foi o GPS do celular. */
+    origem?: string;
+  };
   /** Publicar um story com distância e tempo se for aprovada (não é gravado na atividade). */
   compartilhar?: boolean;
 }

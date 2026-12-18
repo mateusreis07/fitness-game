@@ -27,7 +27,9 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_EXERCISE_ROUTES"
       ]
     },
     "web": {
@@ -62,11 +64,13 @@
           "isAndroidForegroundServiceEnabled": true
         }
       ],
+      "react-native-health-connect",
       [
         "expo-build-properties",
         {
           "android": {
-            "extraProguardRules": "# expo-gl: GLView é criado por reflexão (construtor Context, AppContext); sem isso o APK minificado fecha ao abrir o 3D.\n-keep class expo.modules.gl.** { *; }\n# Outras views nativas do Expo criadas por reflexão.\n-keepclassmembers class * extends android.view.View { public <init>(android.content.Context, expo.modules.kotlin.AppContext); }"
+            "extraProguardRules": "# expo-gl: GLView é criado por reflexão (construtor Context, AppContext); sem isso o APK minificado fecha ao abrir o 3D.\n-keep class expo.modules.gl.** { *; }\n# Outras views nativas do Expo criadas por reflexão.\n-keepclassmembers class * extends android.view.View { public <init>(android.content.Context, expo.modules.kotlin.AppContext); }",
+            "minSdkVersion": 26
           }
         }
       ]

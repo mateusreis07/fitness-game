@@ -98,3 +98,6 @@ Isso só acrescenta certificados confiáveis; não desliga a verificação.
 - 16/12/2026: novo APK de desenvolvimento (entrou `expo-notifications` para o lembrete da ofensiva) e
   primeiro APK `preview` sem cabo.
 - 16/12/2026: o 1º APK `preview` fechava sozinho (R8 x `expo-gl`); corrigido com regras ProGuard e novo APK.
+- 18/12/2026: novo APK de desenvolvimento: entrou `react-native-health-connect` (importar treinos do relógio pelo
+  Health Connect; permissões `health.READ_EXERCISE` e `health.READ_EXERCISE_ROUTES`; Android mínimo 8.0/SDK 26).
+  Fica na versão 5.2.0: a 6.x exige React Native 0.89.

@@ -7,6 +7,7 @@ import { Badge, Body, Button, Card, H1, Icon, Row, Screen } from '@/components/u
 import { useDb } from '@/hooks/useDerived';
 import type { GpsPoint } from '@/modules/activities/gps/track';
 import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
+import { nomeDaOrigem } from '@/modules/activities/relogio/converter';
 import { lerTrajeto } from '@/modules/activities/trajetos';
 import { NOME_RECORDE, recordesDa } from '@/modules/stats/stats';
 import { colors, fonts, radius } from '@/theme';
@@ -116,7 +117,7 @@ export default function DetalheAtividade() {
         <Text style={st.strong}>Como foi medida</Text>
         {a.source === 'gps' && a.gps ? (
           <Body muted style={{ fontSize: 13, lineHeight: 18 }}>
-            GPS do celular: {a.gps.points} leituras, precisão média de ±{Math.round(a.gps.avgAccuracyM)} m
+            {a.gps.origem ? `GPS do relógio (${nomeDaOrigem(a.gps.origem)})` : 'GPS do celular'}: {a.gps.points} leituras, precisão média de ±{Math.round(a.gps.avgAccuracyM)} m
             {a.gps.jumps > 0 ? `, ${a.gps.jumps} salto(s) ignorado(s)` : ', sem saltos'}.
           </Body>
         ) : (

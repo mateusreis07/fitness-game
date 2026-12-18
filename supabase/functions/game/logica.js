@@ -253,6 +253,21 @@ var VALIDATION_RULES = {
   maxKmPerDay: 80,
   maxActivitiesPerDay: 15
 };
+var ORIGENS_RELOGIO = {
+  "com.garmin.android.apps.connectmobile": "Garmin Connect",
+  "com.sec.android.app.shealth": "Samsung Health",
+  "com.google.android.apps.fitness": "Google Fit",
+  "com.fitbit.FitbitMobile": "Fitbit",
+  "com.strava": "Strava",
+  "com.yf.smart.coros.dist": "COROS",
+  "fi.polar.polarflow": "Polar Flow",
+  "com.huami.watch.hmwatchmanager": "Zepp (Amazfit)",
+  "com.xiaomi.wearable": "Mi Fitness",
+  "com.mi.health": "Mi Fitness",
+  "com.huawei.health": "Huawei Sa\xFAde",
+  "com.stt.android.suunto": "Suunto",
+  "com.withings.wiscale2": "Withings"
+};
 function validateActivity(input, history) {
   const r = VALIDATION_RULES;
   if (!Number.isFinite(input.distanceM) || !Number.isFinite(input.durationS) || input.durationS <= 0) {
@@ -282,6 +297,9 @@ function validateActivity(input, history) {
     }
     if (!(g.avgAccuracyM >= 0) || g.avgAccuracyM > r.gpsMaxAvgAccuracyM) {
       return { ok: false, reason: "Precis\xE3o do GPS incompat\xEDvel com o trajeto." };
+    }
+    if (g.origem != null && !Object.hasOwn(ORIGENS_RELOGIO, g.origem)) {
+      return { ok: false, reason: "Treino importado de um app de rel\xF3gio n\xE3o aceito." };
     }
   }
   const kmh = input.distanceM / 1e3 / (input.durationS / 3600);
@@ -896,7 +914,12 @@ function lerAtividade(v, agora) {
     startedAt: new DataBR(inicio).toISOString(),
     finishedAt: new DataBR(fim).toISOString(),
     source: a.source === "gps" ? "gps" : a.source === "simulado" ? "simulado" : void 0,
-    gps: gps ? { points: Math.round(numero(gps.points)) || 0, jumps: Math.round(numero(gps.jumps)) || 0, avgAccuracyM: numero(gps.avgAccuracyM) || 0 } : void 0,
+    gps: gps ? {
+      points: Math.round(numero(gps.points)) || 0,
+      jumps: Math.round(numero(gps.jumps)) || 0,
+      avgAccuracyM: numero(gps.avgAccuracyM) || 0,
+      ...typeof gps.origem === "string" ? { origem: texto(gps.origem, 80) } : {}
+    } : void 0,
     compartilhar: a.compartilhar === true
   };
 }

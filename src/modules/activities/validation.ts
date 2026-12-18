@@ -26,6 +26,26 @@ export const VALIDATION_RULES = {
   maxActivitiesPerDay: 15,
 };
 
+/**
+ * Apps de relógio aceitos na importação pelo Health Connect (pacote → nome mostrado).
+ * Outros apps podem escrever treinos digitados ou inventados no Health Connect; por isso só estes contam.
+ */
+export const ORIGENS_RELOGIO: Record<string, string> = {
+  'com.garmin.android.apps.connectmobile': 'Garmin Connect',
+  'com.sec.android.app.shealth': 'Samsung Health',
+  'com.google.android.apps.fitness': 'Google Fit',
+  'com.fitbit.FitbitMobile': 'Fitbit',
+  'com.strava': 'Strava',
+  'com.yf.smart.coros.dist': 'COROS',
+  'fi.polar.polarflow': 'Polar Flow',
+  'com.huami.watch.hmwatchmanager': 'Zepp (Amazfit)',
+  'com.xiaomi.wearable': 'Mi Fitness',
+  'com.mi.health': 'Mi Fitness',
+  'com.huawei.health': 'Huawei Saúde',
+  'com.stt.android.suunto': 'Suunto',
+  'com.withings.wiscale2': 'Withings',
+};
+
 export interface ValidationResult {
   ok: boolean;
   reason?: string;
@@ -60,6 +80,9 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
     }
     if (!(g.avgAccuracyM >= 0) || g.avgAccuracyM > r.gpsMaxAvgAccuracyM) {
       return { ok: false, reason: 'Precisão do GPS incompatível com o trajeto.' };
+    }
+    if (g.origem != null && !Object.hasOwn(ORIGENS_RELOGIO, g.origem)) {
+      return { ok: false, reason: 'Treino importado de um app de relógio não aceito.' };
     }
   }
   const kmh = input.distanceM / 1000 / (input.durationS / 3600);
@@ -101,6 +124,7 @@ export function dicaDaRecusa(reason: string | undefined): string | null {
   if (/Sobrepõe/.test(r)) return 'Já existe uma atividade aprovada nesse horário.';
   if (/por dia/.test(r)) return 'Volte amanhã: o limite diário recomeça à meia-noite.';
   if (/início e o fim/.test(r)) return 'O relógio do celular pode estar errado. Ative "data e hora automáticas" nas configurações.';
+  if (/relógio não aceito/.test(r)) return 'Por enquanto só contam treinos gravados nos apps de relógio da lista (Garmin, Samsung Health, Fitbit, Strava e outros).';
   if (/6 horas/.test(r)) return 'Atividades com mais de 6 horas não contam. Divida em partes menores.';
   return null;
 }

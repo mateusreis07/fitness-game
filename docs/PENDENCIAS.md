@@ -133,6 +133,16 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
+- [x] 18/12/2026: APK de desenvolvimento novo com o Health Connect. No Redmi (Android 15): tela "Do relógio",
+      permissão de leitura de exercícios concedida, lista vazia ("Nenhum treino nos últimos 7 dias"). Depois de
+      permitir, o app voltou à tela inicial do app de testes (sem erro no log); conferir no APK preview.
+- [ ] Importar treino do relógio (Health Connect): falta testar com um treino
+      de corrida/caminhada com GPS gravado num relógio (Garmin, Samsung, Fitbit...): permissão, pedido do trajeto,
+      envio, resultado com o mapa e o detalhe "GPS do relógio (...)". Conferir se o app do relógio manda o trajeto
+      para o Health Connect (alguns mandam só o resumo; sem trajeto o treino não é aceito). Conferir os nomes de
+      pacote da lista ORIGENS_RELOGIO (validation.ts) com treinos reais. Para publicar na Play Store: declarar o uso
+      do Health Connect no Play Console (aprovação em até 7 dias) e citar na política de privacidade.
+- [ ] Importar do relógio no iPhone (Apple Saúde/HealthKit) e, talvez, pelo Strava (regras de exibição limitam).
 - [x] 18/12/2026: selo "Privado" mais curto e qualidade do GPS antes de iniciar ("GPS · ±12 m · bom"; laranja quando
       fraco, acima de 30 m). A posição guardada aparece na hora e é trocada por uma leitura nova do GPS.
 - [x] 18/12/2026: mapa no estilo Voyager, zoom 16 antes de iniciar, halo da precisão do GPS, mapa segue a posição

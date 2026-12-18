@@ -2,8 +2,10 @@
 // notificação fixa (continua com a tela bloqueada); sem ela, acompanha só com o app aberto.
 // Importado no _layout para a tarefa ficar registrada desde a abertura do app.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 import type { ActivityType } from '@/types';
 import { useGps, type GpsPermission } from './store';
 import type { GpsPoint } from './track';
@@ -96,6 +98,65 @@ void (async () => {
     useGps.getState().pause();
   }
 })();
+
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Localização do celular desligada: no Android mostra a janela do próprio sistema ("Ativar"), que liga com
+ * um toque sem sair do app.
+ * - 'ligada': a pessoa tocou em Ativar (o sistema leva um instante para ligar; espera até 5 s).
+ * - 'recusada': tocou em "Agora não" na janela: não insiste com outro aviso.
+ * - 'sem-janela': o aparelho não tem essa janela (ou iOS): o app oferece abrir as configurações.
+ */
+export async function ligarLocalizacao(): Promise<'ligada' | 'recusada' | 'sem-janela'> {
+  if (Platform.OS !== 'android') return 'sem-janela';
+  try {
+    await Location.enableNetworkProviderAsync();
+  } catch (e) {
+    const recusou = /unsatisfied/i.test(String((e as { code?: string })?.code ?? '') + String((e as Error)?.message ?? ''));
+    return recusou ? 'recusada' : 'sem-janela';
+  }
+  for (let i = 0; i < 10; i++) {
+    if (await Location.hasServicesEnabledAsync()) return 'ligada';
+    await esperar(500);
+  }
+  return 'ligada';
+}
+
+/** Abre a tela do sistema: localização do aparelho (Android) ou ajustes do app (iOS / permissão negada). */
+export async function abrirConfiguracoes(oQue: 'localizacao' | 'permissao'): Promise<void> {
+  if (Platform.OS === 'android' && oQue === 'localizacao') {
+    try {
+      await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
+      return;
+    } catch {
+      // Sem essa tela: cai nos ajustes do app.
+    }
+  }
+  await Linking.openSettings();
+}
+
+/** Onde o celular está agora, sem pedir nada ao usuário (null sem permissão, com o GPS desligado ou sem sinal). */
+export async function posicaoAtual(): Promise<GpsPoint | null> {
+  try {
+    if (!(await Location.hasServicesEnabledAsync())) return null;
+    if ((await Location.getForegroundPermissionsAsync()).status !== 'granted') return null;
+    const l =
+      (await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 })) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return l ? toPoints([l])[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pede a permissão do app sem conferir se a localização do aparelho está ligada (usado logo depois de ligá-la). */
+export async function permissaoSemServico(): Promise<GpsPermission> {
+  const fg = await Location.requestForegroundPermissionsAsync();
+  if (fg.status !== 'granted') return 'negada';
+  const bg = await Location.requestBackgroundPermissionsAsync();
+  return bg.status === 'granted' ? 'completa' : 'so-com-app-aberto';
+}
 
 export async function requestGpsPermission(): Promise<GpsPermission> {
   if (!(await Location.hasServicesEnabledAsync())) return 'desligado';

@@ -39,7 +39,7 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       (meta volta a 0 e o bônus pode ser ganho de novo) e os prêmios de 7, 14 e 30 dias.
 - [ ] **Lembrete da ofensiva:** confirmar que o aviso chega na hora escolhida com o app fechado (MIUI costuma
       segurar alarmes de apps em economia de bateria) e que tocar nele abre a tela de Atividades.
-- [ ] **Mapa na caminhada real:** blocos do OpenStreetMap carregando com 4G, trajeto alinhado às ruas.
+- [ ] **Mapa na caminhada real:** blocos do mapa (MapTiler) carregando com 4G, trajeto alinhado às ruas.
 - [ ] **Detalhe da atividade com trajeto salvo:** depois de uma caminhada com GPS, abrir a atividade no histórico e
       ver o mapa do percurso (o trajeto fica só no celular, chave `ffg:trajetos:v1`, até 100 atividades).
       Atividades feitas antes desta versão não têm trajeto guardado.
@@ -133,9 +133,20 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 - [ ] Feed do Social e galeria do Perfil ainda usam o desenho 2D (muitos personagens na tela ao mesmo tempo);
       decidir entre imagens pré-renderizadas do 3D ou um único canvas compartilhado.
 - [ ] Miniaturas de itens: manter desenho 2D ou pré-renderizar a partir dos modelos 3D.
-- [ ] Mapa: os blocos vêm direto do servidor do OpenStreetMap, que só permite uso leve. Antes de publicar,
-      trocar por um provedor com chave (MapTiler, Stadia, etc.) em `src/modules/activities/MapaTrajeto.tsx`.
-      O pedido dos blocos revela ao provedor a região aproximada do trajeto (como qualquer mapa).
+- [x] 18/12/2026: tela de Atividades em modo "em atividade" (mapa ~40% da tela, distância grande, sem histórico e
+      ferramentas), selo "Pausado" com mapa apagado e cronômetro piscando, botão de parar que precisa ser segurado
+      (toque curto mostra a dica) e aviso "Atividade muito curta" (Continuar/Descartar) abaixo de 100 m.
+      Falta ver o envio de uma atividade de verdade (≥ 100 m) segurando o botão e o modo simulado sendo aprovado.
+- [x] 18/12/2026: localização desligada ao iniciar: abre a janela "Ativar" do Android e, ao ativar, a atividade
+      começa direto (sem segundo aviso); "Agora não" não insiste. Mapa mostra a posição antes de iniciar.
+      Falta ver no iPhone (sem a janela do sistema: aviso com "Abrir configurações").
+- [x] 18/12/2026: mapa do MapTiler no celular (estilo Pastel, crédito "© MapTiler © OpenStreetMap").
+      Corrigido também o modo simulado, que era recusado pela regra de duração (cronômetro acelerado).
+- [ ] Mapa no MapTiler (18/12/2026, estilo Pastel): o app usa `EXPO_PUBLIC_MAPTILER_KEY` do `.env`; sem a chave
+      cai no OpenStreetMap (só uso leve). Falta: (1) no painel do MapTiler, restringir a chave (a chave vai
+      dentro do app, como a do Supabase); (2) levar a chave para os APKs (variável de ambiente do EAS ou
+      `eas.json`); (3) atualizar a política de privacidade: os blocos passam a vir do MapTiler.
+      O plano grátis é para uso não comercial. O pedido dos blocos revela ao provedor a região aproximada.
 - [ ] Valores da economia: XP/km, moedas/km, limite diário de 15 km, preços da loja.
 - [ ] Loja do dia: preços por raridade (120/240/450/900), chances (55/28/13/4%), 25% de desconto no destaque,
       presente de 10–30 moedas e bônus dos conjuntos (150–300 moedas) são palpites (`src/modules/shop/shop.ts`,

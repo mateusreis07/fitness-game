@@ -1,15 +1,20 @@
 // Registro de atividade. No celular (versão de desenvolvimento) usa o GPS real, inclusive com a
 // tela bloqueada; o modo simulado continua disponível para testes (e é o único no navegador).
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Animated, AppState, Platform, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Body, Button, Card, H1, H2, Icon, Row, Screen, Segmented } from '@/components/ui';
 import { useDb } from '@/hooks/useDerived';
 import { elapsedS, useGps } from '@/modules/activities/gps/store';
-import { trackSummary } from '@/modules/activities/gps/track';
-import { gpsAvailable, pauseGps, requestGpsPermission, resumeGps, startGps, stopGps, type GpsPermission } from '@/modules/activities/gps/tracker';
+import { trackSummary, type GpsPoint } from '@/modules/activities/gps/track';
+import {
+  abrirConfiguracoes, gpsAvailable, ligarLocalizacao, pauseGps, permissaoSemServico, posicaoAtual, requestGpsPermission, resumeGps,
+  startGps, stopGps,
+} from '@/modules/activities/gps/tracker';
+import { BotaoSegurar } from '@/modules/activities/BotaoSegurar';
 import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
+import { VALIDATION_RULES } from '@/modules/activities/validation';
 import { apagarTrajetos, salvarTrajeto } from '@/modules/activities/trajetos';
 import { modoTeste } from '@/utils/modoTeste';
 import { LinhaAtividade } from '@/modules/stats/LinhaAtividade';
@@ -23,10 +28,34 @@ import { uid } from '@/utils/id';
 const SPEED_KMH: Record<ActivityType, number> = { caminhada: 5.2, corrida: 9.5 };
 type Fonte = 'gps' | 'simulado';
 
-const AVISO_PERMISSAO: Record<Exclude<GpsPermission, 'completa' | 'so-com-app-aberto'>, string> = {
-  negada: 'Sem acesso à localização não dá para medir a atividade. Libere nas configurações do celular.',
-  desligado: 'A localização do celular está desligada. Ligue o GPS e tente de novo.',
-};
+type Escolha = 'continuar' | 'descartar' | 'enviar';
+
+/** Atividade abaixo da distância mínima: pergunta antes de enviar (senão vira "Rejeitada" no histórico). */
+function perguntarCurta(): Promise<Escolha> {
+  const titulo = 'Atividade muito curta';
+  const msg = `Com menos de ${VALIDATION_RULES.minDistanceM} m ela não conta. Quer continuar ou descartar?`;
+  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${titulo}\n\n${msg}\n\nOK descarta; Cancelar continua.`) ? 'descartar' : 'continuar');
+  return new Promise((resolve) => {
+    Alert.alert(
+      titulo,
+      msg,
+      [
+        ...(modoTeste ? [{ text: 'Enviar (teste)', onPress: () => resolve('enviar') }] : []),
+        { text: 'Descartar', style: 'destructive' as const, onPress: () => resolve('descartar') },
+        { text: 'Continuar', style: 'cancel' as const, onPress: () => resolve('continuar') },
+      ],
+      { cancelable: true, onDismiss: () => resolve('continuar') },
+    );
+  });
+}
+
+/** Pergunta com um botão que leva direto à tela certa do sistema. */
+function avisoLocalizacao(mensagem: string, oQue: 'localizacao' | 'permissao') {
+  Alert.alert('Localização', mensagem, [
+    { text: 'Agora não', style: 'cancel' },
+    { text: 'Abrir configurações', onPress: () => void abrirConfiguracoes(oQue) },
+  ]);
+}
 
 export default function Atividades() {
   const db = useDb();
@@ -41,6 +70,12 @@ export default function Atividades() {
   const [lastInput, setLastInput] = useState<ActivityInput | null>(null);
   const [fonte, setFonte] = useState<Fonte>(gpsAvailable ? 'gps' : 'simulado');
   const gps = useGps();
+  /** Onde o celular está, para o mapa antes de iniciar (só com permissão já dada e GPS ligado). */
+  const [aqui, setAqui] = useState<GpsPoint | null>(null);
+  /** Dica "segure para finalizar", mostrada depois de um toque rápido no botão de parar. */
+  const [dicaParar, setDicaParar] = useState(false);
+  const { height: alturaTela } = useWindowDimensions();
+  const [piscar] = useState(() => new Animated.Value(1));
   const [, setTick] = useState(0);
   const usandoGps = fonte === 'gps';
   // No GPS o andamento vem do estado salvo (sobrevive ao app ser fechado); no simulado, do estado local.
@@ -55,6 +90,23 @@ export default function Atividades() {
     return () => clearInterval(t);
   }, [usandoGps, gps.status]);
 
+  // Pausado: o cronômetro pisca de leve, como nos relógios de corrida.
+  const estaPausado = emAndamento && !rodando;
+  useEffect(() => {
+    if (!estaPausado) {
+      piscar.setValue(1);
+      return;
+    }
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(piscar, { toValue: 0.3, duration: 600, useNativeDriver: true }),
+        Animated.timing(piscar, { toValue: 1, duration: 600, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [estaPausado, piscar]);
+
   useEffect(() => {
     if (usandoGps || !running) return;
     const factor = fast ? 60 : 1; // modo teste: 1 s real = 1 min de atividade
@@ -67,15 +119,39 @@ export default function Atividades() {
     return () => clearInterval(t);
   }, [usandoGps, running, fast, type]);
 
+  // Posição atual no mapa antes de iniciar: ao abrir a tela e ao voltar das configurações do celular.
+  const atualizarAqui = useCallback(() => {
+    if (!usandoGps || useGps.getState().status !== 'parado') return;
+    void posicaoAtual().then(setAqui);
+  }, [usandoGps]);
+  useFocusEffect(atualizarAqui);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && atualizarAqui());
+    return () => sub.remove();
+  }, [atualizarAqui]);
+
   async function start() {
     if (usandoGps) {
       if (gps.status === 'pausado') {
         await resumeGps();
         return;
       }
-      const perm = await requestGpsPermission();
-      if (perm === 'negada' || perm === 'desligado') {
-        Alert.alert('Localização', AVISO_PERMISSAO[perm]);
+      let perm = await requestGpsPermission();
+      if (perm === 'desligado') {
+        // Localização desligada: pede ao sistema para ligar ali mesmo. Se ligou, continua iniciando; se a pessoa
+        // recusou na janela, respeita; só sem a janela do sistema oferece abrir as configurações.
+        const r = await ligarLocalizacao();
+        if (r === 'recusada') return;
+        if (r === 'sem-janela') {
+          avisoLocalizacao('A localização do celular está desligada. Ligue para medir sua atividade pelo GPS.', 'localizacao');
+          return;
+        }
+        perm = await requestGpsPermission();
+        // Ligou, mas o sistema ainda não confirmou: começa assim mesmo (o GPS passa a entregar leituras em seguida).
+        if (perm === 'desligado') perm = await permissaoSemServico();
+      }
+      if (perm === 'negada') {
+        avisoLocalizacao('O app precisa de acesso à localização para medir a atividade. Libere nas configurações.', 'permissao');
         return;
       }
       await startGps(type, perm, uid());
@@ -104,6 +180,22 @@ export default function Atividades() {
   }
 
   async function finish() {
+    setDicaParar(false);
+    const metros = usandoGps ? gps.track.distanceM : distance;
+    let escolha: Escolha = 'enviar';
+    if (metros < VALIDATION_RULES.minDistanceM) {
+      escolha = await perguntarCurta();
+      if (escolha === 'continuar') return;
+    }
+    if (escolha === 'descartar') {
+      if (usandoGps) await stopGps();
+      setRunning(false);
+      setStarted(null);
+      setElapsed(0);
+      setDistance(0);
+      atualizarAqui();
+      return;
+    }
     let input: ActivityInput;
     if (usandoGps) {
       if (gps.status === 'parado') return;
@@ -125,13 +217,17 @@ export default function Atividades() {
     } else {
       if (!started) return;
       setRunning(false);
+      // O cronômetro simulado pode correr acelerado: o início é contado para trás a partir da duração simulada,
+      // senão o servidor recusa por "duração maior que o tempo entre o início e o fim".
+      const durationS = Math.max(1, Math.round(elapsed));
+      const fim = Date.now();
       input = {
         clientId: started.clientId,
         type,
         distanceM: Math.round(distance),
-        durationS: Math.max(1, Math.round(elapsed)),
-        startedAt: started.at,
-        finishedAt: new Date().toISOString(),
+        durationS,
+        startedAt: new Date(fim - durationS * 1000).toISOString(),
+        finishedAt: new Date(fim).toISOString(),
         source: 'simulado',
       };
     }
@@ -153,7 +249,15 @@ export default function Atividades() {
   const shownDistance = usandoGps ? gps.track.distanceM : distance;
   const shownElapsed = usandoGps ? elapsedS(gps) : elapsed;
   const progress = Math.min(1, shownDistance / 3000);
-  const pontosMapa = usandoGps ? (gps.track.route.length ? gps.track.route : gps.track.last ? [gps.track.last] : []) : [];
+  const pontosMapa = !usandoGps
+    ? []
+    : gps.track.route.length
+      ? gps.track.route
+      : gps.track.last
+        ? [gps.track.last]
+        : gps.status === 'parado' && aqui
+          ? [aqui]
+          : [];
   const sinal = gps.track.lastAcc;
   const semanaAtual = resumo(db.activities, 'semana');
   const chipGps = !usandoGps
@@ -164,55 +268,90 @@ export default function Atividades() {
         ? 'Procurando sinal…'
         : `GPS · ±${Math.round(sinal)} m`;
 
+  const pausado = emAndamento && !rodando;
+  const Label = label === 'caminhada' ? 'Caminhada' : 'Corrida';
+  // Em atividade o mapa ocupa boa parte da tela; antes de iniciar, um pouco menos.
+  const alturaMapa = emAndamento ? Math.round(Math.min(460, Math.max(240, alturaTela * 0.4))) : 230;
+
   return (
     <Screen>
-      <H1>Atividades</H1>
-      <Segmented
-        options={[{ value: 'caminhada', label: 'Caminhada' }, { value: 'corrida', label: 'Corrida' }]}
-        value={tipo}
-        onChange={(v) => !emAndamento && setType(v)}
-      />
-      {gpsAvailable && modoTeste && (
+      {emAndamento ? (
+        <View style={st.cabecalho}>
+          <View style={[st.ponto, { backgroundColor: pausado ? colors.warn : colors.mintDeep }]} />
+          <Text style={st.cabecalhoTexto}>{pausado ? `${Label} pausada` : label === 'caminhada' ? 'Caminhando' : 'Correndo'}</Text>
+        </View>
+      ) : (
+        <H1>Atividades</H1>
+      )}
+      {!emAndamento && (
+        <Segmented
+          options={[{ value: 'caminhada', label: 'Caminhada' }, { value: 'corrida', label: 'Corrida' }]}
+          value={tipo}
+          onChange={setType}
+        />
+      )}
+      {!emAndamento && gpsAvailable && modoTeste && (
         <Segmented
           options={[{ value: 'gps', label: 'GPS real' }, { value: 'simulado', label: 'Simulado (teste)' }]}
           value={fonte}
-          onChange={(v) => !emAndamento && setFonte(v)}
+          onChange={setFonte}
         />
       )}
 
-      <View style={st.map}>
-        {pontosMapa.length > 0 ? (
-          <MapaTrajeto route={pontosMapa} height={190} />
-        ) : (
-        <Svg width="100%" height="100%" viewBox="0 0 350 190" preserveAspectRatio="xMidYMid slice">
-          <Path d="M0 40 H350 M0 100 H350 M0 160 H350 M60 0 V190 M150 0 V190 M250 0 V190" stroke="#FFFFFF" strokeWidth={10} />
-          {usandoGps ? null : (
-            <>
-              <Path d="M60 160 V100 H150 V40 H250 V100" fill="none" stroke={colors.track} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-              <Path
-                d="M60 160 V100 H150 V40 H250 V100"
-                fill="none" stroke={colors.primary} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round"
-                strokeDasharray={`${Math.round(progress * 410)} 410`}
-              />
-              <Circle cx={60} cy={160} r={9} fill="#FFFFFF" stroke={colors.primary} strokeWidth={4} />
-            </>
+      <View style={[st.map, { height: alturaMapa }]}>
+        <View style={{ flex: 1, opacity: pausado ? 0.55 : 1 }}>
+          {pontosMapa.length > 0 ? (
+            <MapaTrajeto route={pontosMapa} height={alturaMapa} />
+          ) : (
+          <Svg width="100%" height="100%" viewBox="0 0 350 190" preserveAspectRatio="xMidYMid slice">
+            <Path d="M0 40 H350 M0 100 H350 M0 160 H350 M60 0 V190 M150 0 V190 M250 0 V190" stroke="#FFFFFF" strokeWidth={10} />
+            {usandoGps ? null : (
+              <>
+                <Path d="M60 160 V100 H150 V40 H250 V100" fill="none" stroke={colors.track} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+                <Path
+                  d="M60 160 V100 H150 V40 H250 V100"
+                  fill="none" stroke={colors.primary} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round"
+                  strokeDasharray={`${Math.round(progress * 410)} 410`}
+                />
+                <Circle cx={60} cy={160} r={9} fill="#FFFFFF" stroke={colors.primary} strokeWidth={4} />
+              </>
+            )}
+          </Svg>
           )}
-        </Svg>
-        )}
+        </View>
         <View style={[st.mapChip, { left: 12 }]}>
           <Icon name="lock" size={13} />
           <Text style={st.mapChipText}>Trajeto privado · só você vê</Text>
         </View>
-        <View style={[st.mapChip, { right: 12, backgroundColor: colors.ink }]}>
-          <Text style={[st.mapChipText, { color: '#FFFFFF' }]}>{chipGps}</Text>
+        <View style={[st.mapChip, { right: 12, backgroundColor: pausado ? colors.butter : colors.ink }]}>
+          <Text style={[st.mapChipText, { color: pausado ? colors.ink : '#FFFFFF' }]}>{pausado ? 'Pausado' : chipGps}</Text>
         </View>
       </View>
 
-      <Row>
-        <Stat label="Distância" value={formatKm(shownDistance)} unit="km" />
-        <Stat label="Tempo" value={formatDuration(shownElapsed)} />
-        <Stat label="Ritmo" value={formatPace(shownDistance, shownElapsed)} />
-      </Row>
+      {emAndamento ? (
+        <View style={st.painel}>
+          <Text style={st.kmGrande} accessibilityLabel={`${formatKm(shownDistance)} quilômetros`}>
+            {formatKm(shownDistance)}
+            <Text style={st.kmUnidade}> km</Text>
+          </Text>
+          <Row style={{ justifyContent: 'center', gap: 28 }}>
+            <View style={{ alignItems: 'center' }}>
+              <Animated.Text style={[st.painelValor, { opacity: piscar }]}>{formatDuration(shownElapsed)}</Animated.Text>
+              <Text style={st.painelRotulo}>Tempo</Text>
+            </View>
+            <View style={{ alignItems: 'center' }}>
+              <Text style={st.painelValor}>{formatPace(shownDistance, shownElapsed)}</Text>
+              <Text style={st.painelRotulo}>Ritmo /km</Text>
+            </View>
+          </Row>
+        </View>
+      ) : (
+        <Row>
+          <Stat label="Distância" value={formatKm(shownDistance)} unit="km" />
+          <Stat label="Tempo" value={formatDuration(shownElapsed)} />
+          <Stat label="Ritmo" value={formatPace(shownDistance, shownElapsed)} />
+        </Row>
+      )}
       {usandoGps && gps.restaurada && emAndamento && (
         <Card style={{ backgroundColor: colors.butter }}>
           <Text style={st.strong}>Atividade recuperada</Text>
@@ -228,21 +367,26 @@ export default function Atividades() {
         </Body>
       )}
 
-      <Row>
-        <Button
-          style={{ flex: 1 }}
-          variant={rodando ? 'butter' : 'mint'}
-          label={rodando ? 'Pausar' : emAndamento ? 'Retomar' : `Iniciar ${label}`}
-          onPress={rodando ? pause : start}
-        />
-        {emAndamento && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Finalizar e enviar atividade" onPress={finish} style={st.stop}>
-            <View style={{ width: 16, height: 16, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
-          </Pressable>
-        )}
-      </Row>
+      {emAndamento ? (
+        <View style={{ gap: 6 }}>
+          <Row style={{ alignItems: 'center', gap: 14 }}>
+            <Button
+              style={{ flex: 1, minHeight: 72 }}
+              variant={rodando ? 'butter' : 'mint'}
+              label={rodando ? 'Pausar' : 'Retomar'}
+              onPress={rodando ? pause : start}
+            />
+            <BotaoSegurar onConcluir={() => void finish()} onToqueCurto={() => setDicaParar(true)} />
+          </Row>
+          <Body muted style={{ fontSize: 12, textAlign: 'right', opacity: dicaParar ? 1 : 0.7 }}>
+            {dicaParar ? 'Segure o botão ■ por 1 segundo para finalizar' : 'Segure ■ para finalizar'}
+          </Body>
+        </View>
+      ) : (
+        <Button variant="mint" style={{ minHeight: 64 }} label={`Iniciar ${label}`} onPress={start} />
+      )}
 
-      {modoTeste && (
+      {!emAndamento && modoTeste && (
         <Card style={{ gap: 10 }}>
           {!usandoGps && <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
@@ -259,6 +403,8 @@ export default function Atividades() {
         </Card>
       )}
 
+      {!emAndamento && (
+        <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Estatísticas e recordes. Nesta semana: ${formatKm(semanaAtual.atual.metros)} km`}
@@ -288,6 +434,8 @@ export default function Atividades() {
           <LinhaAtividade key={a.id} a={a} />
         ))}
       </View>
+        </>
+      )}
     </Screen>
   );
 }
@@ -310,7 +458,14 @@ const st = StyleSheet.create({
   mapChipText: { fontFamily: fonts.semibold, fontSize: 11, color: colors.ink },
   stat: { flex: 1, padding: 12, backgroundColor: colors.card, borderRadius: 18 },
   statValue: { fontFamily: fonts.display, fontSize: 22, color: colors.ink, marginTop: 2 },
-  stop: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 6, paddingRight: 76, minHeight: 52 },
+  ponto: { width: 12, height: 12, borderRadius: 6 },
+  cabecalhoTexto: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  painel: { alignItems: 'center', gap: 8, paddingVertical: 6 },
+  kmGrande: { fontFamily: fonts.display, fontSize: 64, color: colors.ink, letterSpacing: -2, lineHeight: 70 },
+  kmUnidade: { fontFamily: fonts.displaySemi, fontSize: 22, letterSpacing: 0 },
+  painelValor: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  painelRotulo: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   strong: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   outline: { borderWidth: 1, borderColor: colors.line },
   statsCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: colors.lilacSoft, borderRadius: radius.md },

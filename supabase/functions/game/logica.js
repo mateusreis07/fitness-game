@@ -220,6 +220,16 @@ function post(ledger, entry, now) {
   return [...ledger, { ...entry, id: uid(), createdAt: now.toISOString() }];
 }
 
+// src/utils/dates.ts
+var pad = (n) => String(n).padStart(2, "0");
+var dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function weekKey(d) {
+  const monday = new DataBR(d.getFullYear(), d.getMonth(), d.getDate());
+  const dow = (monday.getDay() + 6) % 7;
+  monday.setDate(monday.getDate() - dow);
+  return `S${dayKey(monday)}`;
+}
+
 // src/modules/activities/validation.ts
 var VALIDATION_RULES = {
   speedKmh: {
@@ -232,7 +242,16 @@ var VALIDATION_RULES = {
   tolerance: 0.1,
   /** Atividades com GPS: mínimo de leituras boas e proporção máxima de saltos impossíveis. */
   gpsMinPoints: 10,
-  gpsMaxJumpRatio: 0.15
+  gpsMaxJumpRatio: 0.15,
+  /** O app lê o GPS a cada 2 s; menos de 1 leitura boa por minuto não confirma o trajeto. */
+  gpsMinPointsPerMin: 1,
+  /** O app só aceita leituras com precisão até 25 m; média pior que isso indica dados forjados. */
+  gpsMaxAvgAccuracyM: 30,
+  /** A duração em movimento não pode passar do tempo entre início e fim (folga de 1 min). */
+  elapsedToleranceS: 60,
+  /** Limites por conta e por dia (soma das atividades aprovadas). */
+  maxKmPerDay: 80,
+  maxActivitiesPerDay: 15
 };
 function validateActivity(input, history) {
   const r = VALIDATION_RULES;
@@ -245,6 +264,11 @@ function validateActivity(input, history) {
   if (input.durationS > r.maxDurationS) {
     return { ok: false, reason: "Dura\xE7\xE3o acima do limite de 6 horas." };
   }
+  const start = new DataBR(input.startedAt).getTime();
+  const end = new DataBR(input.finishedAt).getTime();
+  if (!(end >= start) || input.durationS > (end - start) / 1e3 + r.elapsedToleranceS) {
+    return { ok: false, reason: "Dura\xE7\xE3o maior que o tempo entre o in\xEDcio e o fim." };
+  }
   if (input.source === "gps") {
     const g = input.gps;
     if (!g || g.points < r.gpsMinPoints) {
@@ -252,6 +276,12 @@ function validateActivity(input, history) {
     }
     if (g.jumps / g.points > r.gpsMaxJumpRatio) {
       return { ok: false, reason: "Trajeto com saltos de GPS demais." };
+    }
+    if (g.points < input.durationS / 60 * r.gpsMinPointsPerMin) {
+      return { ok: false, reason: "Poucas leituras de GPS para a dura\xE7\xE3o da atividade." };
+    }
+    if (!(g.avgAccuracyM >= 0) || g.avgAccuracyM > r.gpsMaxAvgAccuracyM) {
+      return { ok: false, reason: "Precis\xE3o do GPS incompat\xEDvel com o trajeto." };
     }
   }
   const kmh = input.distanceM / 1e3 / (input.durationS / 3600);
@@ -262,26 +292,23 @@ function validateActivity(input, history) {
   if (kmh < lim.min * (1 - r.tolerance)) {
     return { ok: false, reason: `Velocidade m\xE9dia de ${kmh.toFixed(1)} km/h baixa demais para ${input.type}.` };
   }
-  const start = new DataBR(input.startedAt).getTime();
-  const end = new DataBR(input.finishedAt).getTime();
-  const overlap = history.some((a) => {
-    if (a.status !== "aprovada") return false;
+  const aprovadas2 = history.filter((a) => a.status === "aprovada");
+  const overlap = aprovadas2.some((a) => {
     const s = new DataBR(a.startedAt).getTime();
     const e = new DataBR(a.finishedAt).getTime();
     return start < e && s < end;
   });
   if (overlap) return { ok: false, reason: "Sobrep\xF5e outra atividade j\xE1 registrada." };
+  const dia = dayKey(new DataBR(input.finishedAt));
+  const doDia = aprovadas2.filter((a) => dayKey(new DataBR(a.finishedAt)) === dia);
+  if (doDia.length >= r.maxActivitiesPerDay) {
+    return { ok: false, reason: `Limite de ${r.maxActivitiesPerDay} atividades por dia atingido.` };
+  }
+  const kmDia = doDia.reduce((t, a) => t + a.distanceM, input.distanceM) / 1e3;
+  if (kmDia > r.maxKmPerDay) {
+    return { ok: false, reason: `Limite de ${r.maxKmPerDay} km por dia ultrapassado.` };
+  }
   return { ok: true };
-}
-
-// src/utils/dates.ts
-var pad = (n) => String(n).padStart(2, "0");
-var dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function weekKey(d) {
-  const monday = new DataBR(d.getFullYear(), d.getMonth(), d.getDate());
-  const dow = (monday.getDay() + 6) % 7;
-  monday.setDate(monday.getDate() - dow);
-  return `S${dayKey(monday)}`;
 }
 
 // src/modules/habits/habits.ts

@@ -29,6 +29,9 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
       e desenho em escala real (quadro mínimo de 150 m). Em simulação: 1 km → 979–1.001 m; ida e volta de 120 m → ~126 m.
       Testar: caminhada de 10+ min com distância conhecida, tela bloqueada, pausa/retomada.
       O registro bruto da última atividade fica no celular (AsyncStorage `ffg:gps:ultima`) para recalibrar.
+      Conferir também que a caminhada foi **aprovada** pelas regras novas do servidor (18/12): ao menos 1 leitura boa
+      por minuto, precisão média até 30 m, duração ≤ tempo entre início e fim, até 80 km e 15 atividades por dia.
+      Se uma caminhada de verdade for rejeitada, anotar o motivo mostrado para ajustar `VALIDATION_RULES`.
 - [ ] **Recuperação de atividade em caminhada real:** já testado com o app fechado à força em casa. Falta ver,
       numa caminhada, se o MIUI/Android mata o app sozinho e quanto do trecho se perde até reabrir.
 - [ ] **Ofensiva e meta semanal ao longo dos dias:** conferir no uso real a virada da meia-noite (ofensiva "em risco"

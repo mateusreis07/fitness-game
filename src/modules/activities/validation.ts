@@ -1,6 +1,7 @@
 // Validação de atividades (item 5.4). Regras configuráveis; na versão com Supabase isto
 // roda numa Edge Function, nunca no aparelho.
 import type { Activity, ActivityInput, ActivityType } from '@/types';
+import { dayKey } from '@/utils/dates';
 
 export const VALIDATION_RULES = {
   speedKmh: {
@@ -14,6 +15,15 @@ export const VALIDATION_RULES = {
   /** Atividades com GPS: mínimo de leituras boas e proporção máxima de saltos impossíveis. */
   gpsMinPoints: 10,
   gpsMaxJumpRatio: 0.15,
+  /** O app lê o GPS a cada 2 s; menos de 1 leitura boa por minuto não confirma o trajeto. */
+  gpsMinPointsPerMin: 1,
+  /** O app só aceita leituras com precisão até 25 m; média pior que isso indica dados forjados. */
+  gpsMaxAvgAccuracyM: 30,
+  /** A duração em movimento não pode passar do tempo entre início e fim (folga de 1 min). */
+  elapsedToleranceS: 60,
+  /** Limites por conta e por dia (soma das atividades aprovadas). */
+  maxKmPerDay: 80,
+  maxActivitiesPerDay: 15,
 };
 
 export interface ValidationResult {
@@ -32,6 +42,11 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
   if (input.durationS > r.maxDurationS) {
     return { ok: false, reason: 'Duração acima do limite de 6 horas.' };
   }
+  const start = new Date(input.startedAt).getTime();
+  const end = new Date(input.finishedAt).getTime();
+  if (!(end >= start) || input.durationS > (end - start) / 1000 + r.elapsedToleranceS) {
+    return { ok: false, reason: 'Duração maior que o tempo entre o início e o fim.' };
+  }
   if (input.source === 'gps') {
     const g = input.gps;
     if (!g || g.points < r.gpsMinPoints) {
@@ -39,6 +54,12 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
     }
     if (g.jumps / g.points > r.gpsMaxJumpRatio) {
       return { ok: false, reason: 'Trajeto com saltos de GPS demais.' };
+    }
+    if (g.points < (input.durationS / 60) * r.gpsMinPointsPerMin) {
+      return { ok: false, reason: 'Poucas leituras de GPS para a duração da atividade.' };
+    }
+    if (!(g.avgAccuracyM >= 0) || g.avgAccuracyM > r.gpsMaxAvgAccuracyM) {
+      return { ok: false, reason: 'Precisão do GPS incompatível com o trajeto.' };
     }
   }
   const kmh = input.distanceM / 1000 / (input.durationS / 3600);
@@ -49,14 +70,21 @@ export function validateActivity(input: ActivityInput, history: Activity[]): Val
   if (kmh < lim.min * (1 - r.tolerance)) {
     return { ok: false, reason: `Velocidade média de ${kmh.toFixed(1)} km/h baixa demais para ${input.type}.` };
   }
-  const start = new Date(input.startedAt).getTime();
-  const end = new Date(input.finishedAt).getTime();
-  const overlap = history.some((a) => {
-    if (a.status !== 'aprovada') return false;
+  const aprovadas = history.filter((a) => a.status === 'aprovada');
+  const overlap = aprovadas.some((a) => {
     const s = new Date(a.startedAt).getTime();
     const e = new Date(a.finishedAt).getTime();
     return start < e && s < end;
   });
   if (overlap) return { ok: false, reason: 'Sobrepõe outra atividade já registrada.' };
+  const dia = dayKey(new Date(input.finishedAt));
+  const doDia = aprovadas.filter((a) => dayKey(new Date(a.finishedAt)) === dia);
+  if (doDia.length >= r.maxActivitiesPerDay) {
+    return { ok: false, reason: `Limite de ${r.maxActivitiesPerDay} atividades por dia atingido.` };
+  }
+  const kmDia = doDia.reduce((t, a) => t + a.distanceM, input.distanceM) / 1000;
+  if (kmDia > r.maxKmPerDay) {
+    return { ok: false, reason: `Limite de ${r.maxKmPerDay} km por dia ultrapassado.` };
+  }
   return { ok: true };
 }

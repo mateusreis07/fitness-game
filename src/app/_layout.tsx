@@ -4,15 +4,18 @@ import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Linking from 'expo-linking';
 import { useEffect } from 'react';
 import '@/modules/activities/gps/tracker';
 import { aoTocarLembrete, carregarLembrete, reagendarLembretes, useLembrete } from '@/modules/habits/lembrete';
 import { Text, View } from 'react-native';
 import { Body, Button } from '@/components/ui';
 import { usandoNuvem } from '@/services/backend';
+import { tratarLinkDeAuth } from '@/services/linkDeAuth';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { colors, fonts } from '@/theme';
+import { avisar } from '@/utils/avisar';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -42,6 +45,20 @@ export default function RootLayout() {
 
   useEffect(() => iniciarAuth(), [iniciarAuth]);
 
+  // Links do e-mail (confirmar cadastro, recuperar senha) abrem o app já com a sessão.
+  useEffect(() => {
+    if (!usandoNuvem) return;
+    const tratar = async (url: string | null) => {
+      const r = await tratarLinkDeAuth(url);
+      if (!r) return;
+      if ('erro' in r) avisar(r.erro);
+      else if (r.tipo === 'senha') useAuth.setState({ trocarSenha: true });
+    };
+    void Linking.getInitialURL().then(tratar);
+    const sub = Linking.addEventListener('url', (e) => void tratar(e.url));
+    return () => sub.remove();
+  }, []);
+
   useEffect(() => {
     void carregarLembrete();
     return aoTocarLembrete((url) => router.push(url as '/atividades'));
@@ -55,6 +72,11 @@ export default function RootLayout() {
   }, [authPronto, logado, userId, init, limpar]);
 
   const ready = authPronto && (!logado || temDb || erroCarga !== null);
+
+  const trocarSenha = useAuth((s) => s.trocarSenha);
+  useEffect(() => {
+    if (trocarSenha && logado && temDb) router.push('/nova-senha');
+  }, [trocarSenha, logado, temDb]);
 
   // Reagenda o lembrete da ofensiva sempre que as atividades ou a preferência mudam.
   const activities = useGame((s) => s.db?.activities);
@@ -102,6 +124,7 @@ export default function RootLayout() {
           <Stack.Screen name="pessoas" options={{ headerShown: false }} />
           <Stack.Screen name="conexoes" options={{ headerShown: false }} />
           <Stack.Screen name="bloqueados" options={{ headerShown: false }} />
+          <Stack.Screen name="nova-senha" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="publicar" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!logado}>

@@ -11,6 +11,7 @@ import { trackSummary } from '@/modules/activities/gps/track';
 import { gpsAvailable, pauseGps, requestGpsPermission, resumeGps, startGps, stopGps, type GpsPermission } from '@/modules/activities/gps/tracker';
 import { MapaTrajeto } from '@/modules/activities/MapaTrajeto';
 import { apagarTrajetos, salvarTrajeto } from '@/modules/activities/trajetos';
+import { modoTeste } from '@/utils/modoTeste';
 import { LinhaAtividade } from '@/modules/stats/LinhaAtividade';
 import { resumo } from '@/modules/stats/stats';
 import { useGame } from '@/stores/game';
@@ -171,7 +172,7 @@ export default function Atividades() {
         value={tipo}
         onChange={(v) => !emAndamento && setType(v)}
       />
-      {gpsAvailable && (
+      {gpsAvailable && modoTeste && (
         <Segmented
           options={[{ value: 'gps', label: 'GPS real' }, { value: 'simulado', label: 'Simulado (teste)' }]}
           value={fonte}
@@ -241,20 +242,22 @@ export default function Atividades() {
         )}
       </Row>
 
-      <Card style={{ gap: 10 }}>
-        {!usandoGps && <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={st.strong}>Modo teste</Text>
-            <Body muted style={{ fontSize: 12, lineHeight: 16 }}>1 segundo real conta como 1 minuto de atividade.</Body>
-          </View>
-          <Switch value={fast} onValueChange={setFast} trackColor={{ true: colors.primary, false: colors.track }} accessibilityLabel="Modo teste" />
-        </Row>}
-        <Row style={{ flexWrap: 'wrap' }}>
-          <Button small variant="light" style={st.outline} label="Simular atividade suspeita" onPress={suspicious} />
-          <Button small variant="light" style={st.outline} label="Reenviar a última" disabled={!lastInput} onPress={() => lastInput && send(lastInput)} />
-          <Button small variant="light" style={st.outline} label="Zerar dados de teste" onPress={() => { setLastInput(null); void apagarTrajetos(); reset(); }} />
-        </Row>
-      </Card>
+      {modoTeste && (
+        <Card style={{ gap: 10 }}>
+          {!usandoGps && <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.strong}>Modo teste</Text>
+              <Body muted style={{ fontSize: 12, lineHeight: 16 }}>1 segundo real conta como 1 minuto de atividade.</Body>
+            </View>
+            <Switch value={fast} onValueChange={setFast} trackColor={{ true: colors.primary, false: colors.track }} accessibilityLabel="Modo teste" />
+          </Row>}
+          <Row style={{ flexWrap: 'wrap' }}>
+            <Button small variant="light" style={st.outline} label="Simular atividade suspeita" onPress={suspicious} />
+            <Button small variant="light" style={st.outline} label="Reenviar a última" disabled={!lastInput} onPress={() => lastInput && send(lastInput)} />
+            <Button small variant="light" style={st.outline} label="Zerar dados de teste" onPress={() => { setLastInput(null); void apagarTrajetos(); reset(); }} />
+          </Row>
+        </Card>
+      )}
 
       <Pressable
         accessibilityRole="button"

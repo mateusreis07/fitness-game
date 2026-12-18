@@ -2,7 +2,7 @@
 // de looks e controle de privacidade (RF-002, RF-018).
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Badge, Body, Button, Card, Chip, Field, H1, H2, ProgressBar, Row, Screen } from '@/components/ui';
 import { useDb, useMissions, usePlayer } from '@/hooks/useDerived';
 import { Personagem } from '@/modules/avatar/Personagem';
@@ -291,6 +291,8 @@ const st = StyleSheet.create({
   visibility: { position: 'absolute', left: 14, top: 14 },
   name: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   strong: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  excluir: { gap: 8, borderTopWidth: 1, borderTopColor: colors.track, paddingTop: 12 },
+  input: { borderWidth: 1, borderColor: colors.track, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.semibold, fontSize: 15, color: colors.ink, backgroundColor: colors.ground },
   stat: { flex: 1, padding: 12, backgroundColor: colors.card, borderRadius: 18 },
   statValue: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, marginTop: 2 },
   achievement: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.butter },
@@ -301,6 +303,19 @@ const st = StyleSheet.create({
 function ContaCard() {
   const email = useAuth((s) => s.session?.user.email ?? '');
   const sair = useAuth((s) => s.sair);
+  const excluirConta = useAuth((s) => s.excluirConta);
+  const [excluindo, setExcluindo] = useState(false);
+  const [palavra, setPalavra] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [erroExcluir, setErroExcluir] = useState<string | null>(null);
+  const confirmado = palavra.trim().toUpperCase() === 'EXCLUIR';
+  const excluir = async () => {
+    setOcupado(true);
+    setErroExcluir(null);
+    const erro = await excluirConta(palavra);
+    setOcupado(false);
+    if (erro) setErroExcluir(erro);
+  };
   return (
     <>
       <H2>Conta</H2>
@@ -313,6 +328,39 @@ function ContaCard() {
           Seu progresso fica salvo na nuvem: entre com o mesmo e-mail em outro celular e continue de onde parou.
         </Body>
         <Button variant="light" label="Sair da conta" onPress={() => void sair()} />
+        {!excluindo ? (
+          <Pressable onPress={() => setExcluindo(true)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.danger }}>Excluir conta</Text>
+          </Pressable>
+        ) : (
+          <View style={st.excluir}>
+            <Text style={st.strong}>Excluir conta para sempre</Text>
+            <Body muted style={{ fontSize: 12, lineHeight: 17 }}>
+              Apaga personagem, peças, moedas, XP, atividades, posts, comentários, curtidas e seguidores, na nuvem e
+              neste celular. Não dá para desfazer. Digite EXCLUIR para confirmar.
+            </Body>
+            <TextInput
+              value={palavra}
+              onChangeText={setPalavra}
+              placeholder="EXCLUIR"
+              placeholderTextColor={colors.muted}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              style={st.input}
+              accessibilityLabel="Digite EXCLUIR para confirmar"
+            />
+            {erroExcluir && <Body style={{ color: colors.danger, fontSize: 13 }}>{erroExcluir}</Body>}
+            <Row gap={8}>
+              <Button variant="light" label="Cancelar" style={{ flex: 1 }} onPress={() => (setExcluindo(false), setPalavra(''), setErroExcluir(null))} />
+              <Button
+                label={ocupado ? 'Excluindo…' : 'Excluir'}
+                disabled={!confirmado || ocupado}
+                style={confirmado ? { flex: 1, backgroundColor: colors.danger } : { flex: 1 }}
+                onPress={() => void excluir()}
+              />
+            </Row>
+          </View>
+        )}
       </Card>
     </>
   );

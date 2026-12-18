@@ -85,6 +85,24 @@ A CLI do Supabase está no projeto (`npx supabase`). Login feito uma vez com `np
 
 ## Confirmação de e-mail
 
-O projeto exige confirmar o e-mail no cadastro. O link confirma a conta, mas depois abre a "Site URL"
-padrão (`http://localhost:3000`), que dá erro: é só voltar ao app e entrar. Ajustar a Site URL (ou uma
-página de confirmação) em Authentication → URL Configuration antes de abrir para outras pessoas.
+O projeto exige confirmar o e-mail no cadastro. O app pede que os links do e-mail (confirmar cadastro e
+recuperar senha) voltem para ele (`fitnessfashiongame://entrar`, ou `fitnessfashiongame-teste://entrar` no APK
+de teste). Tocado no celular, o link abre o app já com a conta conectada; o de recuperar senha abre a tela
+"Nova senha". Link vencido mostra o aviso "Esse link expirou ou já foi usado".
+
+O Supabase só aceita voltar para endereços liberados. Configurar uma vez no painel, em
+Authentication → URL Configuration:
+
+- **Site URL:** `fitnessfashiongame://entrar`
+- **Redirect URLs:** `fitnessfashiongame://**`, `fitnessfashiongame-teste://**` e `http://localhost:8081/**`
+
+Sem isso o Supabase ignora o pedido do app e manda para a Site URL antiga (`localhost:3000`, que dá erro).
+Link aberto no computador: a conta é confirmada do mesmo jeito, mas o navegador não abre o app; é só entrar
+no celular. Uma página web de "e-mail confirmado" fica para quando houver site.
+
+## Excluir conta
+
+Perfil → Conta → "Excluir conta" (digitar EXCLUIR). A Edge Function **`conta`** apaga o usuário no Auth e o
+banco apaga o resto em cascata (perfil, inventário, saldo, atividades, posts, curtidas, comentários, seguidores,
+bloqueios). O app também limpa o que guardou no aparelho (`ffg:*`, trajetos, lembrete). Para a Google Play
+ainda falta um link na web para pedir a exclusão sem o app (exigência da loja).

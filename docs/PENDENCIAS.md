@@ -98,11 +98,24 @@ A esteira está pronta e testada com modelos provisórios (docs/arte/ESTEIRA.md)
 
 - [ ] **Fila sem internet:** terminar uma atividade em modo avião e ver ela ser enviada ao voltar a conexão.
 - [ ] **Outro aparelho:** entrar com a mesma conta e ver o mesmo progresso.
-- [ ] Site URL / página de confirmação de e-mail (hoje o link confirma, mas abre localhost:3000 com erro).
+- [ ] **Site URL e Redirect URLs no painel do Supabase** (Mateus, passo a passo em docs/SUPABASE.md, "Confirmação
+      de e-mail"). Depois testar: criar conta com outro e-mail e tocar no link no celular (deve abrir o app
+      conectado); "Esqueci a senha" → link → tela "Nova senha".
+- [ ] **E-mail próprio (SMTP) no Supabase antes de abrir para outras pessoas:** o servidor de e-mail embutido manda
+      só poucos e-mails por hora para o projeto todo (cadastro + recuperar senha) e serve só para testes. Em
+      18/12/2026 o teste de "Esqueci minha senha" parou em "Muitas tentativas". Configurar um serviço como Resend ou
+      Brevo em Authentication → SMTP Settings.
+- [ ] **Excluir conta:** testar com uma conta de teste (nunca a principal): Perfil → Excluir conta → digitar
+      EXCLUIR. Conferir que volta para "Entrar" e que a conta some do Social. Falta também a página web para pedir
+      exclusão sem o app (exigência da Google Play) e a política de privacidade.
+- [x] 17/12/2026: painel de excluir conta abre, botão só funciona com EXCLUIR, Cancelar fecha (navegador).
+- [x] 18/12/2026, celular: link de e-mail vencido mostra "Esse link expirou ou já foi usado"; painel de excluir conta com botão desbotado até digitar EXCLUIR.
 - [ ] Confiança no cliente: distância e data vêm do app (validadas por velocidade e janela de 7 dias). Avaliar
       limites extras (ex.: km por dia por conta) antes de abrir para outras pessoas.
 - [ ] Fuso: o servidor usa o horário de Brasília para todos. Guardar o fuso no perfil se houver jogadores em outros fusos.
-- [ ] O botão "Zerar dados de teste" apaga o progresso da conta na nuvem. Esconder antes de publicar.
+- [x] 17/12/2026: "Zerar dados de teste", "Simular atividade suspeita", modo teste e GPS simulado só aparecem no
+      modo de desenvolvimento e nos APKs de teste (`EXPO_PUBLIC_MODO_TESTE=1` nos perfis development e preview do
+      eas.json). O servidor ainda aceita atividade simulada: bloquear na versão da loja junto com a validação.
 
 ## Decisões em aberto
 
